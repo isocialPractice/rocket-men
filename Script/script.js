@@ -14,6 +14,12 @@ $(document).ready(function () {
  var level = 1;
  var lives = 5;
  var mouseoff = 13;
+ //interval handles, declared so clearing one before the first game cannot throw
+ var myCounter;
+ var dropBox;
+ var baddropBox;
+ var lifedropBox;
+ var nolifedropBox;
 
 
  //sets the dificulty by changing the variables
@@ -58,6 +64,10 @@ $(document).ready(function () {
   height: box.height(),
   width: box.width()
  };
+ //keeps the collision rectangle the same width as the drawn ship
+ function syncBoxSize() {
+  boxSize.width = box.width();
+ }
  //sets the timer
  $('#bottom').html(min + " " + sec);
  //colision in the game																	
@@ -73,7 +83,7 @@ $(document).ready(function () {
     $('#boxLeft').html('Men Left<br/>' + boxLeft);
     el.remove();
     $('#box').css("width", "+=10px");
-    boxSize.width = boxSize.width + 5;
+    syncBoxSize();
     mouseoff += 1;
    } else if (el.hasClass('badBlock')) {
     score--;
@@ -81,7 +91,7 @@ $(document).ready(function () {
     $('#score').html('Score<br/>' + score);
     el.remove();
     $('#box').css("width", "-=4px");
-    boxSize.width = boxSize.width - 3;
+    syncBoxSize();
     $('#lives').html('Shields<br/>' + lives);
     mouseoff -= 1;
    } else if (el.hasClass('lifeBlock')) {
@@ -102,7 +112,7 @@ $(document).ready(function () {
     boxLeft = 20;
     $('#box').css('width', '20px');
     if (usePNG == 1) $("#box").css("background-image", "url('../Image/logo.png')");
-    boxSize.width = 20;
+    syncBoxSize();
     $('#level').html('Level<br/>' + level);
     $('#lives').html('Shields<br/>' + lives);
     clearInterval(dropBox);
@@ -134,7 +144,10 @@ $(document).ready(function () {
      fallBlock(badBlock);
     }, limitBad);
    }
-   if (lives == 0) {
+   if (lives <= 0) {
+    //a double hit can take the count past zero - the panel reads no shields left
+    lives = 0;
+    $('#lives').html('Shields<br/>' + lives);
     clearInterval(myCounter);
     clearInterval(dropBox);
     clearInterval(baddropBox);
@@ -144,7 +157,7 @@ $(document).ready(function () {
     $('#box').css('width', '20px');
     $('#score').html('Score<br/>' + score + '<br/>GAME OVER');
     $('.col').remove();
-    boxSize.width = 20;
+    syncBoxSize();
     $('#easy').click();
     min = 0;
     sec = 0;
@@ -155,11 +168,22 @@ $(document).ready(function () {
  }
  //starts the game
  $('#start').click(function () {
+  //clears whatever the last game left running, so a second Play cannot double the spawn rate
+  clearInterval(myCounter);
+  clearInterval(dropBox);
+  clearInterval(baddropBox);
+  clearInterval(lifedropBox);
+  clearInterval(nolifedropBox);
+  $('.col').remove();
   //resets variables
   score = 0;
   boxLeft = 20;
   level = 1;
   lives = 5;
+  //Stop and game over both zero the clock, so a new game started with Play does too
+  min = 0;
+  sec = 0;
+  $('#bottom').html(min + "          " + sec);
   $('#score').html('Score<br/>' + score);
   $('#lives').html('Shields<br/>' + lives);
   //detects collision
@@ -256,7 +280,7 @@ $(document).ready(function () {
   $('#bottom').html(min + "          " + sec);
   $('#box').css('width', '20px');
   $('#easy').click();
-  boxSize.width = 20;
+  syncBoxSize();
   $('.col').remove();
   mouseoff = 13;
   $('#other').css('width', '100%');
