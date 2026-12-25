@@ -44,13 +44,13 @@ resolution. These three were found while verifying them.
 #### Found Issues
 
 - [ ] Play starts a new game on the last game's ship width and difficulty
-  - **Issue**: The `#start` handler resets `score`, `boxLeft`, `level` and
-    `lives`, but not the ship's width, nor `speed`, `limit` and `limitBad`,
-    which every level-up decrements. Clicking Play without Stop first carried
-    an 85px ship into a game whose panel read Level 1, 20 men and 5 shields,
-    and left the good-block interval at 270ms where a fresh Extreme game is
-    300ms. Stop resets both, so the two buttons leave the game in different
-    states.
+  - **Issue**: The `#start` handler resets `score`, `boxLeft`, `level`,
+    `lives` and the clock, but not the ship's width, nor `speed`, `limit` and
+    `limitBad`, which every level-up decrements. Clicking Play without Stop
+    first carried an 85px ship into a game whose panel read Level 1, 20 men
+    and 5 shields, and left the good-block interval at 270ms where a fresh
+    Extreme game is 300ms. Stop resets both, so the two buttons leave the
+    game in different states.
   - **Goal**: Reset the ship width and the three tuning numbers in the
     `#start` handler alongside the counters it already resets.
   - From: UI/UX Override - 12-25-26 game loop verification
@@ -104,15 +104,16 @@ decide whether a game can be finished, restarted and scored correctly.
     with, so only `speed` takes effect. Either apply the change to the timers
     or refuse it until the next game.
 - [ ] Decide whether to pin the 12-25-26 game loop fixes with a test
-  - Four of them are script-side and nothing in the repository would catch
+  - Five of them are script-side and nothing in the repository would catch
     them coming back. A test would assert that the Shields readout never
     drops below zero and that the game ends when a red mushroom takes the
     count past it, that repeated Play clicks keep the spawn interval at
-    `limit` rather than halving it, that Stop before any Play raises nothing,
-    and that a block on the drawn ship's outer edge is caught at several
-    widths. The UI/UX run of 12-25-26 asserted all four from a throwaway
-    Playwright driver, so what is open is whether this project takes a test
-    runner at all.
+    `limit` rather than halving it and restart the clock at zero, that Stop
+    before any Play raises nothing, and that a block on the drawn ship's
+    outer edge is caught at several widths. The UI/UX run of 12-25-26
+    asserted four of the five from a throwaway Playwright driver and the code
+    review the fifth from a throwaway Node one, so what is open is whether
+    this project takes a test runner at all.
 
 ## Input and Controls
 
@@ -173,8 +174,10 @@ Covers the shape of `Script/script.js`: what it declares, what it repeats, and
 how much has to be read to make a change safely. Behaviour stays as it is.
 
 - [ ] Declare the interval handles instead of leaking them onto `window`
-  - `dropBox`, `baddropBox`, `lifedropBox`, `nolifedropBox`, `myCounter` and
-    `collisionBox` are all assigned without `var`, so each becomes a global.
+  - The 12-25-26 run declared `dropBox`, `baddropBox`, `lifedropBox`,
+    `nolifedropBox` and `myCounter` so that clearing one before the first game
+    cannot throw. `collisionBox` is the sixth and is still assigned without
+    `var`, so it is the one handle left that becomes a global.
 - [ ] Pull the duplicated spawn setup into one function
   - The level-up branch inside `testCollision` carries its own copy of
     `fallBlock` and of the good and bad spawn timers, which the Play handler
