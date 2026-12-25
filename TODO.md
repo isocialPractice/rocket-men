@@ -12,33 +12,68 @@ for instead.
 
 ## Current
 
-- [ ] Remove the insecure remote jQuery tag from `index.html`
-  - `index.html` loads jQuery twice: `http://ajax.googleapis.com` at line 4 and
-    the local `Script/jquery-latest.js`. The published site is HTTPS, so the
-    remote tag is blocked as mixed content and leaves a console error. The
-    local copy already defines `$` before `Script/script.js` runs.
-  - From: Page Load and Dependencies
-- [ ] Add charset and viewport meta tags to `index.html`
-  - The document has no `<meta>` tags at all. Without a viewport tag a phone
-    renders the page at desktop width and scales it down.
-  - From: Page Load and Dependencies
-- [ ] End the game when shields fall past zero, not only on exactly zero
-  - `Script/script.js:137` tests `lives == 0`, and `:92` takes two shields at a
-    time for a bad mushroom. From one shield that lands on -1, the test never
-    matches, and the game runs on with negative shields.
+- [ ] Stop the collision timer on Stop and on game over
+  - `collisionBox` starts when the page loads and runs every 10ms for the life
+    of the tab. The Stop handler clears the four spawn timers and the clock,
+    and leaves this one running.
   - From: Game Loop Correctness
-- [ ] Clear the running spawn timers when Play is clicked
-  - The `#start` handler assigns `dropBox`, `baddropBox`, `lifedropBox` and
-    `nolifedropBox` without clearing whatever is already running. A second
-    Play, with no Stop between, orphans the first set and the spawn rate
-    doubles for as long as the page is open.
+- [ ] Floor the ship width so repeated hits cannot shrink it away
+  - Nothing stops `width` going to zero or below after enough asteroid hits.
   - From: Game Loop Correctness
-- [ ] Keep the collision rectangle the same width as the drawn ship
-  - Collecting a man widens the element by 10px and `boxSize.width` by 5;
-    taking a hit narrows the element by 4px and `boxSize.width` by 3. The
-    rectangle the collision test reads drifts away from the ship on screen, so
-    hits and catches stop matching what the player sees.
+- [ ] Hold the ship inside the play area
+  - The mousemove handler sets the ship's offset straight from `event.pageX`,
+    so the cursor carries it past either edge of the frame.
   - From: Game Loop Correctness
+- [ ] Reset `mouseoff` and the shield count together
+  - `mouseoff` shifts by one on every catch and every hit to keep the widening
+    ship under the cursor. The value 13 is written out in four places - the
+    declaration, and the level-up, game-over and Stop paths - and nothing ties
+    it to the width arithmetic it compensates for, so the two are held in step
+    by hand.
+  - From: Game Loop Correctness
+- [ ] Keep the chosen difficulty after Stop and game over
+  - Both paths call `$('#easy').click()`, so a player who picked Extreme is
+    returned to Easy without asking.
+  - From: Game Loop Correctness
+
+### UI/UX Override - 12-25-26 game loop verification
+
+All five items verified on 12-25-26 passed, so nothing is queued for
+resolution. These three were found while verifying them.
+
+#### Found Issues
+
+- [ ] Play starts a new game on the last game's ship width and difficulty
+  - **Issue**: The `#start` handler resets `score`, `boxLeft`, `level` and
+    `lives`, but not the ship's width, nor `speed`, `limit` and `limitBad`,
+    which every level-up decrements. Clicking Play without Stop first carried
+    an 85px ship into a game whose panel read Level 1, 20 men and 5 shields,
+    and left the good-block interval at 270ms where a fresh Extreme game is
+    300ms. Stop resets both, so the two buttons leave the game in different
+    states.
+  - **Goal**: Reset the ship width and the three tuning numbers in the
+    `#start` handler alongside the counters it already resets.
+  - From: UI/UX Override - 12-25-26 game loop verification
+- [ ] Each Play click binds another `mousemove` handler to `#other`
+  - **Issue**: The handler is bound inside the `#start` click handler and
+    never unbound, so the count rises with every Play: one after one click,
+    seven after seven. Each copy sets the same offset, so nothing looks wrong
+    yet, but every mouse move runs the whole stack.
+  - **Goal**: Bind it once outside the `#start` handler, or call
+    `$('#other').off('mousemove')` before binding.
+  - From: UI/UX Override - 12-25-26 game loop verification
+- [ ] Check whether a phone can scroll sideways to reach the controls
+  - **Issue**: At 390px the scoreboard and all five controls sit at x 540..780,
+    and the 400px of horizontal overflow sits on `documentElement`
+    (`scrollWidth` 790) but not on `body` (390), because `.game` is
+    `position: absolute` and out of flow. WebKit, Firefox and un-emulated
+    Chromium all pan to the controls; Chromium's mobile emulation would not
+    pan by any means tried, which leaves Play unreachable there. A real phone
+    could not be reached from this machine to settle it.
+  - **Goal**: Confirm it on a real device. Either way the fix is the queued
+    `Bring the scoreboard panel on screen at narrow widths`, which should be
+    checked for reachability and not only for visibility.
+  - From: UI/UX Override - 12-25-26 game loop verification
 
 ## Page Load and Dependencies
 
@@ -63,29 +98,21 @@ Covers the rules the game plays by, and the places where the state the script
 keeps and the state the player sees have come apart. These are the items that
 decide whether a game can be finished, restarted and scored correctly.
 
-- [ ] Stop the collision timer on Stop and on game over
-  - `collisionBox` starts when the page loads and runs every 10ms for the life
-    of the tab. The Stop handler clears the four spawn timers and the clock,
-    and leaves this one running.
-- [ ] Keep the chosen difficulty after Stop and game over
-  - Both paths call `$('#easy').click()`, so a player who picked Extreme is
-    returned to Easy without asking.
 - [ ] Settle what a mid-game difficulty change does
   - Clicking Easy, Hard or Extreme during a game rewrites `speed`, `limit` and
     `limitBad`, but the running timers keep the interval they were created
     with, so only `speed` takes effect. Either apply the change to the timers
     or refuse it until the next game.
-- [ ] Hold the ship inside the play area
-  - The mousemove handler sets the ship's offset straight from `event.pageX`,
-    so the cursor carries it past either edge of the frame.
-- [ ] Floor the ship width so repeated hits cannot shrink it away
-  - Nothing stops `width` going to zero or below after enough asteroid hits.
-- [ ] Reset `mouseoff` and the shield count together
-  - `mouseoff` shifts by one on every catch and every hit to keep the widening
-    ship under the cursor. The value 13 is written out in four places - the
-    declaration, and the level-up, game-over and Stop paths - and nothing ties
-    it to the width arithmetic it compensates for, so the two are held in step
-    by hand.
+- [ ] Decide whether to pin the 12-25-26 game loop fixes with a test
+  - Four of them are script-side and nothing in the repository would catch
+    them coming back. A test would assert that the Shields readout never
+    drops below zero and that the game ends when a red mushroom takes the
+    count past it, that repeated Play clicks keep the spawn interval at
+    `limit` rather than halving it, that Stop before any Play raises nothing,
+    and that a block on the drawn ship's outer edge is caught at several
+    widths. The UI/UX run of 12-25-26 asserted all four from a throwaway
+    Playwright driver, so what is open is whether this project takes a test
+    runner at all.
 
 ## Input and Controls
 
@@ -181,8 +208,8 @@ is the root of most of it.
 ## Documentation and Repository Hygiene
 
 Covers the README, the instructions printed on the page, and the files the
-repository keeps. The changelog is not listed here: this project has none, and
-the automation writes it with the dated-mode line on its first run.
+repository keeps. `CHANGELOG.md` was created on 12-25-26 and carries the dated-mode
+line, so it is not listed here as work.
 
 - [ ] Correct the README spelling
   - "Astroid" for asteroid in two places, "it has bee altered", "Derived
@@ -200,3 +227,33 @@ the automation writes it with the dated-mode line on its first run.
   - Easy, Hard and Extreme change the spawn rate and fall speed, mushrooms give
     two shields, bad mushrooms take two, and a level-up grants one. None of
     that is written down.
+
+## Complete
+
+- [x] Remove the insecure remote jQuery tag from `index.html`
+  - `index.html` loads jQuery twice: `http://ajax.googleapis.com` at line 4 and
+    the local `Script/jquery-latest.js`. The published site is HTTPS, so the
+    remote tag is blocked as mixed content and leaves a console error. The
+    local copy already defines `$` before `Script/script.js` runs.
+  - From: Page Load and Dependencies
+- [x] Add charset and viewport meta tags to `index.html`
+  - The document has no `<meta>` tags at all. Without a viewport tag a phone
+    renders the page at desktop width and scales it down.
+  - From: Page Load and Dependencies
+- [x] End the game when shields fall past zero, not only on exactly zero
+  - `Script/script.js:137` tests `lives == 0`, and `:92` takes two shields at a
+    time for a bad mushroom. From one shield that lands on -1, the test never
+    matches, and the game runs on with negative shields.
+  - From: Game Loop Correctness
+- [x] Clear the running spawn timers when Play is clicked
+  - The `#start` handler assigns `dropBox`, `baddropBox`, `lifedropBox` and
+    `nolifedropBox` without clearing whatever is already running. A second
+    Play, with no Stop between, orphans the first set and the spawn rate
+    doubles for as long as the page is open.
+  - From: Game Loop Correctness
+- [x] Keep the collision rectangle the same width as the drawn ship
+  - Collecting a man widens the element by 10px and `boxSize.width` by 5;
+    taking a hit narrows the element by 4px and `boxSize.width` by 3. The
+    rectangle the collision test reads drifts away from the ship on screen, so
+    hits and catches stop matching what the player sees.
+  - From: Game Loop Correctness
