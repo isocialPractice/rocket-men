@@ -26,54 +26,53 @@ for instead.
   - From: Game Loop Correctness
 - [ ] Reset `mouseoff` and the shield count together
   - `mouseoff` shifts by one on every catch and every hit to keep the widening
-    ship under the cursor. The value 13 is written out in four places - the
-    declaration, and the level-up, game-over and Stop paths - and nothing ties
-    it to the width arithmetic it compensates for, so the two are held in step
-    by hand.
+    ship under the cursor. The value 13 is written out in five places - the
+    declaration, and the level-up, game-over, Stop and Play paths - and nothing
+    ties it to the width arithmetic it compensates for, so the two are held in
+    step by hand.
   - From: Game Loop Correctness
 - [ ] Keep the chosen difficulty after Stop and game over
   - Both paths call `$('#easy').click()`, so a player who picked Extreme is
     returned to Easy without asking.
   - From: Game Loop Correctness
+- [ ] **User todo**: Confirm on a real phone whether the page pans sideways to
+      the controls
+  - At 390px the scoreboard and all five controls sit at x 540..780, and the
+    400px of horizontal overflow they sit in is on `documentElement`
+    (`scrollWidth` 790) rather than on `body` (390), because `.game` is
+    `position: absolute` and out of flow. On 12-25-26 WebKit, Firefox and
+    un-emulated Chromium all panned to the controls; Chromium's mobile
+    emulation would not pan by any means tried, which would leave Play
+    unreachable there. No real device can be reached from this machine, so a
+    phone in hand is the only thing that settles it.
+  - Either answer leaves the fix the same, so nothing waits on this: see
+    `Bring the scoreboard panel on screen at narrow widths` under
+    **Responsive Layout and UI/UX**, which now carries the reachability test.
+  - From: UI/UX Override - 12-25-26 game loop verification
 
-### UI/UX Override - 12-25-26 game loop verification
-
-All five items verified on 12-25-26 passed, so nothing is queued for
-resolution. These three were found while verifying them.
+### UI/UX Override - 12-26-26 play reset verification
 
 #### Found Issues
 
-- [ ] Play starts a new game on the last game's ship width and difficulty
-  - **Issue**: The `#start` handler resets `score`, `boxLeft`, `level`,
-    `lives` and the clock, but not the ship's width, nor `speed`, `limit` and
-    `limitBad`, which every level-up decrements. Clicking Play without Stop
-    first carried an 85px ship into a game whose panel read Level 1, 20 men
-    and 5 shields, and left the good-block interval at 270ms where a fresh
-    Extreme game is 300ms. Stop resets both, so the two buttons leave the
-    game in different states.
-  - **Goal**: Reset the ship width and the three tuning numbers in the
-    `#start` handler alongside the counters it already resets.
-  - From: UI/UX Override - 12-25-26 game loop verification
-- [ ] Each Play click binds another `mousemove` handler to `#other`
-  - **Issue**: The handler is bound inside the `#start` click handler and
-    never unbound, so the count rises with every Play: one after one click,
-    seven after seven. Each copy sets the same offset, so nothing looks wrong
-    yet, but every mouse move runs the whole stack.
-  - **Goal**: Bind it once outside the `#start` handler, or call
-    `$('#other').off('mousemove')` before binding.
-  - From: UI/UX Override - 12-25-26 game loop verification
-- [ ] Check whether a phone can scroll sideways to reach the controls
-  - **Issue**: At 390px the scoreboard and all five controls sit at x 540..780,
-    and the 400px of horizontal overflow sits on `documentElement`
-    (`scrollWidth` 790) but not on `body` (390), because `.game` is
-    `position: absolute` and out of flow. WebKit, Firefox and un-emulated
-    Chromium all pan to the controls; Chromium's mobile emulation would not
-    pan by any means tried, which leaves Play unreachable there. A real phone
-    could not be reached from this machine to settle it.
-  - **Goal**: Confirm it on a real device. Either way the fix is the queued
-    `Bring the scoreboard panel on screen at narrow widths`, which should be
-    checked for reachability and not only for visibility.
-  - From: UI/UX Override - 12-25-26 game loop verification
+- [ ] A freshly loaded page plays harder than Extreme while showing Easy selected
+  - **Issue**: `#easy` is drawn green by `style/style.css` the moment the page
+    loads, but no difficulty handler has run, so the numbers in force are the
+    declarations at `Script/script.js:7-11`. Measured on a fresh page with
+    nothing clicked: good blocks every 300ms and bad blocks every 301ms, against
+    Easy's 450 and 500, Hard's 350 and 350, and Extreme's 300 and 351. So the
+    first game anyone plays runs at Extreme's good-block rate with a bad-block
+    rate faster than any of the three difficulties offers, while the panel says
+    Easy. Pre-existing: the declarations are untouched by the 12-26-26 change
+    and the pre-fix script behaves the same. No queued item covers it - `Keep
+    the chosen difficulty after Stop and game over` is about the two paths that
+    call `$('#easy').click()`, and this is the state before either has run.
+  - **Goal**: Make the state the page loads in one the game actually plays in.
+    Either declare `limit`, `limitBad` and `speed` as Easy's 450, 500 and 4000
+    so the green button and the numbers agree, or leave the declarations alone
+    and highlight no difficulty until one is clicked. Whichever is chosen has to
+    set `baseLimit`, `baseLimitBad` and `baseSpeed` with them, since those are
+    what Play reads from 12-26-26 on.
+  - From: UI/UX Override - 12-26-26 play reset verification
 
 ## Page Load and Dependencies
 
@@ -103,6 +102,9 @@ decide whether a game can be finished, restarted and scored correctly.
     `limitBad`, but the running timers keep the interval they were created
     with, so only `speed` takes effect. Either apply the change to the timers
     or refuse it until the next game.
+  - Since 12-26-26 the change does reach the *next* game: the three handlers
+    also write `baseSpeed`, `baseLimit` and `baseLimitBad`, which Play reads.
+    What is unsettled is only what it should do to the game already running.
 - [ ] Decide whether to pin the 12-25-26 game loop fixes with a test
   - Five of them are script-side and nothing in the repository would catch
     them coming back. A test would assert that the Shields readout never
@@ -114,6 +116,13 @@ decide whether a game can be finished, restarted and scored correctly.
     asserted four of the five from a throwaway Playwright driver and the code
     review the fifth from a throwaway Node one, so what is open is whether
     this project takes a test runner at all.
+  - The two fixes of 12-26-26 join them: that Play with no Stop first puts the
+    ship back to 20px and the good-block interval back to the chosen
+    difficulty's own value rather than the one the level-ups left, and that
+    repeated Play clicks leave one `mousemove` handler on `#other` rather than
+    one per click. Both were asserted from a throwaway Playwright driver that
+    fails four of its nine checks against the pre-fix script. Nothing of it was
+    committed either, for the same undecided reason.
 
 ## Input and Controls
 
@@ -138,6 +147,15 @@ verified by looking at the running page.
   - `#left` is absolutely positioned at `left: 510px` inside a `.game` fixed at
     750px wide. Below about 760px of viewport the score, shields, level and
     both control rows sit off the right edge.
+  - Check it for reachability, not only for visibility. At 390px the controls
+    do render, at x 540..780, and the 400px of overflow they sit in is on
+    `documentElement` (`scrollWidth` 790) rather than on `body` (390), because
+    `.game` is `position: absolute` and out of flow. Whether a browser pans to
+    them from there is the browser's own choice: on 12-25-26 WebKit, Firefox
+    and un-emulated Chromium did, and Chromium's mobile emulation did not by
+    any means tried. So the panel being visible in a window narrowed to 390px
+    is not the test - Play has to be operable at that width without the page
+    having to pan to it.
 - [ ] Size the play area from the viewport instead of a fixed 500x400
 - [ ] Give the difficulty and Play/Stop controls a touch-sized hit area
   - They are 30px tall `div`s whose text is pulled up by a negative offset.
@@ -187,8 +205,11 @@ how much has to be read to make a change safely. Behaviour stays as it is.
     buttons, which is the same nine lines written three times.
 - [ ] Gather the tuning numbers into one config object
   - `limit`, `limitBad`, `limitUgly`, `limitUgliest`, `speed`, `lives`,
-    `boxLeft` and `mouseoff` are declared together and then adjusted from four
+    `boxLeft` and `mouseoff` are declared together and then adjusted from five
     places, with the per-difficulty values written inline in each handler.
+    `baseSpeed`, `baseLimit` and `baseLimitBad` were added on 12-26-26 to hold
+    the values a new game starts from, so each of those three numbers now lives
+    in two variables that have to be assigned together.
 - [ ] Put the script under `'use strict'`
   - Worth doing after the globals above are declared, since strict mode is what
     stops the next one being added.
@@ -260,3 +281,22 @@ line, so it is not listed here as work.
     rectangle the collision test reads drifts away from the ship on screen, so
     hits and catches stop matching what the player sees.
   - From: Game Loop Correctness
+- [x] Play starts a new game on the last game's ship width and difficulty
+  - **Issue**: The `#start` handler resets `score`, `boxLeft`, `level`,
+    `lives` and the clock, but not the ship's width, nor `speed`, `limit` and
+    `limitBad`, which every level-up decrements. Clicking Play without Stop
+    first carried an 85px ship into a game whose panel read Level 1, 20 men
+    and 5 shields, and left the good-block interval at 270ms where a fresh
+    Extreme game is 300ms. Stop resets both, so the two buttons leave the
+    game in different states.
+  - **Goal**: Reset the ship width and the three tuning numbers in the
+    `#start` handler alongside the counters it already resets.
+  - From: UI/UX Override - 12-25-26 game loop verification
+- [x] Each Play click binds another `mousemove` handler to `#other`
+  - **Issue**: The handler is bound inside the `#start` click handler and
+    never unbound, so the count rises with every Play: one after one click,
+    seven after seven. Each copy sets the same offset, so nothing looks wrong
+    yet, but every mouse move runs the whole stack.
+  - **Goal**: Bind it once outside the `#start` handler, or call
+    `$('#other').off('mousemove')` before binding.
+  - From: UI/UX Override - 12-25-26 game loop verification
