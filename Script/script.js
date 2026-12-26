@@ -14,6 +14,10 @@ $(document).ready(function () {
  var level = 1;
  var lives = 5;
  var mouseoff = 13;
+ //the tuning numbers a new game starts from, rewritten whenever a difficulty is chosen
+ var baseSpeed = speed;
+ var baseLimit = limit;
+ var baseLimitBad = limitBad;
  //interval handles, declared so clearing one before the first game cannot throw
  var myCounter;
  var dropBox;
@@ -24,9 +28,9 @@ $(document).ready(function () {
 
  //sets the dificulty by changing the variables
  $('#easy').click(function () {
-  speed = 4000;
-  limit = 450;
-  limitBad = 500;
+  speed = baseSpeed = 4000;
+  limit = baseLimit = 450;
+  limitBad = baseLimitBad = 500;
   $('#easy').css('background-color', 'green');
   $('#easy').css('color', 'white');
   $('#hard').css('background-color', 'white');
@@ -37,9 +41,9 @@ $(document).ready(function () {
  });
 
  $('#hard').click(function () {
-  speed = 3500;
-  limit = 350;
-  limitBad = 350;
+  speed = baseSpeed = 3500;
+  limit = baseLimit = 350;
+  limitBad = baseLimitBad = 350;
   $('#easy').css('background-color', 'white');
   $('#easy').css('color', 'black');
   $('#hard').css('background-color', 'green');
@@ -49,9 +53,9 @@ $(document).ready(function () {
  });
 
  $('#extreme').click(function () {
-  speed = 3000;
-  limit = 300;
-  limitBad = 350;
+  speed = baseSpeed = 3000;
+  limit = baseLimit = 300;
+  limitBad = baseLimitBad = 350;
   $('#easy').css('background-color', 'white');
   $('#easy').css('color', 'black');
   $('#hard').css('background-color', 'white');
@@ -180,6 +184,14 @@ $(document).ready(function () {
   boxLeft = 20;
   level = 1;
   lives = 5;
+  //every level-up decrements these, so a new game starts from the chosen difficulty again
+  speed = baseSpeed;
+  limit = baseLimit;
+  limitBad = baseLimitBad;
+  //the ship kept the width the last game left it, which Stop and game over already put back
+  $('#box').css('width', '20px');
+  syncBoxSize();
+  mouseoff = 13;
   //Stop and game over both zero the clock, so a new game started with Play does too
   min = 0;
   sec = 0;
@@ -189,8 +201,8 @@ $(document).ready(function () {
   //detects collision
   $('#level').html('Level<br/>' + level);
   $('#boxLeft').html('Men Left<br/>' + boxLeft);
-  //sets the box catcher movement
-  $('#other').mousemove(function (event) {
+  //sets the box catcher movement - unbound first, or every Play would add another copy
+  $('#other').off('mousemove').mousemove(function (event) {
    $('#box').offset({
     left: (event.pageX - mouseoff)
    });

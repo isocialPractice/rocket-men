@@ -5,6 +5,24 @@
 All notable changes to Rocket Men are recorded here, newest first, keyed by the date
 the work was applied.
 
+## [12.26.2026]
+
+### Fixed
+
+- Clicking Play without clicking Stop first now starts a genuinely new game. The
+  handler put the score, men left, level, shields and the clock back, but left the ship
+  at whatever width the last game had grown it to, and left the fall speed and the two
+  spawn intervals wherever the level-ups had decremented them. An 85px ship was carried
+  into a panel reading Level 1, and a fresh Extreme game ran at a 290ms good-block
+  interval instead of 300ms. Play now puts the ship back the way Stop already did, and
+  restores the fall speed and both spawn intervals from the difficulty last chosen, so
+  the decrements a level-up makes no longer carry into the next game. Stop and game over
+  still return the difficulty itself to Easy, which is a separate open item.
+- Each Play click no longer binds another `mousemove` handler to the play area. The
+  binding was made inside the Play handler and never cleared, so the count rose with
+  every click - seven handlers after seven clicks - and every mouse move ran the whole
+  stack. Nothing looked wrong, because each copy set the same offset.
+
 ## [12.25.2026]
 
 ### Added
