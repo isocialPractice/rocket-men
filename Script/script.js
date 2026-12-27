@@ -4,16 +4,21 @@ $(document).ready(function () {
  //sets the variables
  var sec = 0;
  var min = 0;
- var limit = 300;
- var limitBad = 300;
+ //limit, limitBad and speed are declared as Easy's own numbers, since style.css
+ //draws #easy green before any difficulty handler has run
+ var limit = 450;
+ var limitBad = 500;
  var limitUgly = 10000;
  var limitUgliest = 5000;
- var speed = 3000;
+ var speed = 4000;
  var score = 0;
  var boxLeft = 20;
  var level = 1;
  var lives = 5;
  var mouseoff = 13;
+ //the width a new game's ship starts at, read by all four resets below;
+ //style/style.css draws #box at the same width
+ var boxWidth = '20px';
  //the tuning numbers a new game starts from, rewritten whenever a difficulty is chosen
  var baseSpeed = speed;
  var baseLimit = limit;
@@ -114,7 +119,7 @@ $(document).ready(function () {
     limitBad -= 10;
     lives++;
     boxLeft = 20;
-    $('#box').css('width', '20px');
+    $('#box').css('width', boxWidth);
     if (usePNG == 1) $("#box").css("background-image", "url('../Image/logo.png')");
     syncBoxSize();
     $('#level').html('Level<br/>' + level);
@@ -158,7 +163,7 @@ $(document).ready(function () {
     clearInterval(lifedropBox);
     clearInterval(nolifedropBox);
     $('#bottom').html(min + "          " + sec);
-    $('#box').css('width', '20px');
+    $('#box').css('width', boxWidth);
     $('#score').html('Score<br/>' + score + '<br/>GAME OVER');
     $('.col').remove();
     syncBoxSize();
@@ -189,7 +194,7 @@ $(document).ready(function () {
   limit = baseLimit;
   limitBad = baseLimitBad;
   //the ship kept the width the last game left it, which Stop and game over already put back
-  $('#box').css('width', '20px');
+  $('#box').css('width', boxWidth);
   syncBoxSize();
   mouseoff = 13;
   //Stop and game over both zero the clock, so a new game started with Play does too
@@ -290,7 +295,7 @@ $(document).ready(function () {
   clearInterval(lifedropBox);
   clearInterval(nolifedropBox);
   $('#bottom').html(min + "          " + sec);
-  $('#box').css('width', '20px');
+  $('#box').css('width', boxWidth);
   $('#easy').click();
   syncBoxSize();
   $('.col').remove();

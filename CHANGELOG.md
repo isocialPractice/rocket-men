@@ -5,6 +5,28 @@
 All notable changes to Rocket Men are recorded here, newest first, keyed by the date
 the work was applied.
 
+## [12.27.2026]
+
+### Fixed
+
+- A freshly loaded page now plays at the Easy rates its green Easy button claims.
+  `style/style.css` drew `#easy` green from the moment the page loaded, but no
+  difficulty handler had run, so the game played on the declarations in
+  `Script/script.js`: good and bad blocks both every 300ms, against
+  Easy's 450 and 500. That is Extreme's good-block rate with a bad-block rate faster
+  than any of the three difficulties offers, so the first game anyone played was the
+  hardest one on the page while the panel read Easy. The three declarations are now
+  Easy's own 450, 500 and 4000, which `baseLimit`, `baseLimitBad` and `baseSpeed` are
+  read from, so the highlighted button and the numbers in force agree before anything
+  is clicked.
+- The first game of a session no longer starts on a narrower ship than the page drew.
+  `style/style.css` set `#box` to 25px while the level-up, game-over, Stop and Play
+  resets all put it back to 20px, so the first step the instructions give, load the
+  page and click Play, took a fifth off the catcher and off the collision rectangle
+  read from it before a block had fallen. The stylesheet now draws the ship at 20px,
+  one block wide, and the four resets read a single `boxWidth` declaration instead of
+  writing the number out four times.
+
 ## [12.26.2026]
 
 ### Fixed

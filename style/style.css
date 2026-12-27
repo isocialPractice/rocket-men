@@ -22,7 +22,8 @@ img {
 #box {
  position: relative;
  top: 90%;
- width: 25px;
+ /* the four resets in Script/script.js put the ship back to this width */
+ width: 20px;
  height: 4%;
  /*background-image: url('../Image/SpaceShip.png');*/
  background-image: url('../Image/SpaceShip.svg');
