@@ -98,6 +98,32 @@ for instead.
     `speed` in step with `baseLimit`, `baseLimitBad` and `baseSpeed`, which Play
     reads.
   - From: UI/UX Override - 12-27-26 fresh page defaults verification
+- [ ] Four of the five scoreboard readouts start out disagreeing with the
+      variables in force
+  - **Issue**: `index.html` hard-codes the scoreboard's opening values at `:40`
+    and `:44-46` as `Score 0`, `Men Left 0`, `Level 0` and `Shields 0`, while
+    `Script/script.js:14-17` declares `score = 0`, `boxLeft = 20`, `level = 1` and
+    `lives = 5`. Only `Score` agrees. A freshly loaded page therefore reports no
+    men required, no level and no shields, and `Level 0` names a level the game
+    has no code for: the declaration is 1, the Play reset is 1, and nothing ever
+    sets 0. The clock is the one readout the page does write at load - the ready
+    handler fills `#bottom` at `Script/script.js:81` - so the markup is already
+    half-trusted and half-overwritten. Not an error: the Play handler writes all
+    four readouts at `:204-208` before a block can spawn, so no game is ever
+    played from a wrong panel, and the disagreement is confined to the state
+    before the first Play. Pre-existing and untouched by this change. It is the
+    half of "make the state the page loads in one the game actually plays in"
+    that the 12-27-26 change did not reach: the rates a fresh page plays at now
+    match its green Easy button, while the numbers printed beside them still do
+    not match the variables they are drawn from. No queued item covers it - `A
+    level-up leaves the Men Left readout reading 0` above is the same readout on
+    the level-up path, not the markup the page loads with.
+  - **Goal**: Write all five readouts from their variables in the ready handler,
+    beside the `#bottom` line at `Script/script.js:81` that already does it, so
+    the panel is drawn from the declarations rather than restating them. Editing
+    the four numbers in `index.html` to match is the smaller change and leaves
+    the two copies free to drift again.
+  - From: UI/UX Override - 12-27-26 fresh page defaults verification
 
 ## Page Load and Dependencies
 
