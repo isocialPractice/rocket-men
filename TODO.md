@@ -50,50 +50,54 @@ for instead.
     **Responsive Layout and UI/UX**, which now carries the reachability test.
   - From: UI/UX Override - 12-25-26 game loop verification
 
-### UI/UX Override - 12-26-26 play reset verification
+### UI/UX Override - 12-27-26 fresh page defaults verification
 
 #### Found Issues
 
-- [ ] A freshly loaded page plays harder than Extreme while showing Easy selected
-  - **Issue**: `#easy` is drawn green by `style/style.css` the moment the page
-    loads, but no difficulty handler has run, so the numbers in force are the
-    declarations at `Script/script.js:7-11`. Measured on a fresh page with
-    nothing clicked: good blocks every 300ms and bad blocks every 301ms, against
-    Easy's 450 and 500, Hard's 350 and 350, and Extreme's 300 and 351. So the
-    first game anyone plays runs at Extreme's good-block rate with a bad-block
-    rate faster than any of the three difficulties offers, while the panel says
-    Easy. Pre-existing: the declarations are untouched by the 12-26-26 change
-    and the pre-fix script behaves the same. No queued item covers it - `Keep
-    the chosen difficulty after Stop and game over` is about the two paths that
-    call `$('#easy').click()`, and this is the state before either has run.
-  - **Goal**: Make the state the page loads in one the game actually plays in.
-    Either declare `limit`, `limitBad` and `speed` as Easy's 450, 500 and 4000
-    so the green button and the numbers agree, or leave the declarations alone
-    and highlight no difficulty until one is clicked. Whichever is chosen has to
-    set `baseLimit`, `baseLimitBad` and `baseSpeed` with them, since those are
-    what Play reads from 12-26-26 on.
-  - From: UI/UX Override - 12-26-26 play reset verification
-
-#### Resolve Issues
-
-- [ ] Fresh Ship Width 1: Play now narrows the first game's ship below the width
-      the page draws it at
-  - **Issue**: `style/style.css:25` sets `#box { width: 25px }`, so a freshly
-    loaded page draws a 25px ship and `boxSize.width` reads 25. The reset added
-    to the Play handler on 12-26-26 writes `20px` (`Script/script.js:192`),
-    matching the level-up, game-over and Stop paths (`:117`, `:161`, `:293`).
-    The first step the on-page instructions give - load the page, click Play -
-    therefore takes the ship from 25px to 20px before a block has fallen: a fifth
-    off the catcher and off the collision rectangle `syncBoxSize()` copies from
-    it, with no catch, hit or level-up to account for it. The two widths have
-    disagreed since before 12-25-26; what is new is that Play used to leave the
-    width alone, so the first game of a session was the one game that escaped it.
-  - **Goal**: Settle which width a new game starts at and keep it in one place.
-    Either change `style/style.css:25` to `20px`, or change all four script
-    resets to `25px`. One named constant read by all four paths is the version
-    that cannot drift again, and it belongs with `Gather the tuning numbers into
-    one config object` under **Code Structure and Maintainability**.
-  - From: UI/UX Override - 12-25-26 game loop verification
+- [ ] A level-up leaves the Men Left readout reading 0
+  - **Issue**: The level-up branch in `testCollision` in `Script/script.js` puts
+    `boxLeft` back to 20 and then refreshes `#level` and `#lives`, but never
+    `#boxLeft`. From the moment a level is won the panel therefore reads
+    `Men Left 0` while 20 men are in fact required, and stays wrong until the next
+    catch, when it jumps straight to 19 and skips 20 altogether. Seen on all three
+    level-ups driven from the browser on 12-27-26, two on Easy and one on Extreme:
+    at the moment `#level` changed the panel read `Level2`, `Men Left0`,
+    `Shields6`. The 12-26-26 run recorded the same `men 0` at Level 2 and `men 16`
+    four catches later without reading it as a defect. Pre-existing and untouched
+    by this change, and no queued item covers it - `four-new-levels` under **User
+    Feedback** describes the same branch, but is about what a level should be
+    rather than about what the panel says.
+  - **Goal**: Write the readout in the level-up branch beside the `#level` and
+    `#lives` lines it already writes, the same way the Play handler does, so the
+    panel follows the counter it is drawn from.
+  - From: UI/UX Override - 12-27-26 fresh page defaults verification
+- [ ] Settle whether Easy is the difficulty a fresh page should start on
+  - **Issue**: The 12-27-26 change made a fresh page play what its green Easy
+    button has always claimed, and that part is now true. What it did not settle
+    is whether Easy is the difficulty a first-time player should land on, which
+    the override left open and no roadmap section covers. Measured in the browser
+    on 12-27-26: a fresh page spawns a space man every 450ms and an asteroid every
+    500ms and takes 4000ms to drop them, the gentlest of the three settings. An
+    automated catcher took 15.8s and four of five shields to finish level 1 on
+    Easy, against 10.5s and one shield on Extreme, and a Hard run ended in game
+    over at 10.9s, so the default is not trivially survivable. Whether it *feels*
+    too easy is a judgement about pace that no check can make from the DOM, and
+    nobody is watching this run, so it is recorded here rather than asked.
+  - **Also measured**, and bearing on the same question: Hard and Extreme drop
+    asteroids at the identical 350ms and differ only in the good-block rate, 350
+    against 300, and the fall time, 3500 against 3000. So Extreme hands a player
+    more men to catch at the same threat rate than Hard does, which is worth
+    settling alongside what the fresh page starts on.
+  - **Decide first**: Which of three the fresh page takes. Leaving Easy as the
+    default is the smallest change and keeps the green button honest. Highlighting
+    no difficulty until one is clicked makes the first Play a deliberate choice,
+    and needs a rule for what Play does before one is picked. Starting on Hard
+    puts the default in the middle of the range and makes the green button move.
+  - **Goal**: Apply whichever is chosen in `Script/script.js` and, if the
+    highlight moves, in `style/style.css`, keeping `limit`, `limitBad` and
+    `speed` in step with `baseLimit`, `baseLimitBad` and `baseSpeed`, which Play
+    reads.
+  - From: UI/UX Override - 12-27-26 fresh page defaults verification
 
 ## Page Load and Dependencies
 
@@ -144,6 +148,12 @@ decide whether a game can be finished, restarted and scored correctly.
     one per click. Both were asserted from a throwaway Playwright driver that
     fails four of its nine checks against the pre-fix script. Nothing of it was
     committed either, for the same undecided reason.
+  - The two fixes of 12-27-26 join them as well: that a page with nothing clicked
+    spawns at the Easy rates its green Easy button claims rather than at 300ms and
+    301ms, and that `#box` measures 20px both before and after the first Play
+    rather than 25px then 20px. Both were asserted from a throwaway Playwright
+    driver that passes six of six against the fixed files and one of six against
+    the same files at the previous commit. Not committed, for the same reason.
 
 ## Input and Controls
 
@@ -157,6 +167,23 @@ game currently binds `mousemove` and nothing else, so it needs a mouse.
 - [ ] Serve mouse, touch and pen from one pointer-event path rather than
       separate handlers
 - [ ] Start and stop the game from the keyboard
+- [ ] `control-scheme`: Move the ship with WASD or the arrow keys, and let the player pick which
+  - **Issue**: The game binds one input and no other. The Play handler in
+    `Script/script.js` runs `$('#other').off('mousemove').mousemove(...)`, which
+    sets the ship's left offset straight from `event.pageX`, so the ship cannot
+    be moved without a mouse held over the play area, and there is nowhere for a
+    player to say which input they want to use.
+  - **Goal**: Give the ship a keyboard path that reads both WASD and the arrow
+    keys, moving it left and right by a fixed step while a key is held, and a
+    control-scheme setting that says which input moves it. Put the setting in
+    the `#button` block inside `#left`, beside the Easy, Hard and Extreme
+    controls, where every other control already lives, and have the Play handler
+    bind whichever scheme is selected. `Move the ship with the arrow keys` under
+    **Input and Controls** is the arrow-key half of this and is finished by the
+    same work.
+  - **Done when**: With the keyboard scheme selected, A and the left arrow move
+    the ship left, D and the right arrow move it right, and hovering the play
+    area does not move it; switching the setting back restores hover control.
 
 ## Responsive Layout and UI/UX
 
@@ -185,6 +212,30 @@ verified by looking at the running page.
 - [ ] Give the game-over state a place of its own
   - It is appended into the score readout as `Score<br/>n<br/>GAME OVER`, which
     leaves the score and the state sharing one box.
+- [ ] **User only**: `ui-design-pass`: The game page still looks like the 2014 original it was derived from
+  - **Issue**: Nothing about how the page looks has been designed since the code
+    was derived. `#left` in `style/style.css` is a flat black rectangle fixed at
+    240x400, the five controls are bare `div`s whose selected state is six
+    inline colours written by hand in each of the three difficulty handlers in
+    `Script/script.js`, `#title` reads "Get to the Next Level" at every level,
+    and the score, men left, level and shields readouts are white text on black
+    with no grouping or hierarchy. The **Responsive Layout and UI/UX** items
+    cover specific layout and wording defects; none of them covers the look.
+  - **Goal**: Apply one visual pass across the heading, the play-area frame, the
+    scoreboard panel and the five controls so the page reads as designed rather
+    than assembled, and carry the selected-difficulty state on a CSS class
+    instead of inline colours. The direction has to be settled before any of it
+    is drawn, which is why this item is the owner's.
+  - **Decide first**: Which visual direction the page takes. A sci-fi console
+    treatment, dark panel with one accent colour and a display typeface, matches
+    the artwork and the subject and is the largest change. A flat modern
+    treatment, light panel with plain type and generous spacing, is the smallest
+    change and the easiest to keep consistent. Keeping the black and white
+    treatment and fixing only hierarchy, spacing and the control states is the
+    third, and leaves the page recognisable.
+  - **Done when**: The page is read in a browser at 1280px and at 390px and the
+    heading, frame, panel and controls share one treatment, and no difficulty
+    handler in `Script/script.js` sets a colour.
 
 ## Asset Weight and Performance
 
@@ -230,7 +281,10 @@ how much has to be read to make a change safely. Behaviour stays as it is.
     places, with the per-difficulty values written inline in each handler.
     `baseSpeed`, `baseLimit` and `baseLimitBad` were added on 12-26-26 to hold
     the values a new game starts from, so each of those three numbers now lives
-    in two variables that have to be assigned together.
+    in two variables that have to be assigned together. `boxWidth` joined them on
+    12-27-26, holding the ship's starting width for the four resets that put it
+    back, and it is the one of them that also has to be kept in step with
+    `style/style.css`, which draws `#box` at the same width.
 - [ ] Put the script under `'use strict'`
   - Worth doing after the globals above are declared, since strict mode is what
     stops the next one being added.
@@ -272,6 +326,95 @@ line, so it is not listed here as work.
   - Easy, Hard and Extreme change the spawn rate and fall speed, mushrooms give
     two shields, bad mushrooms take two, and a level-up grants one. None of
     that is written down.
+- [ ] **User only**: `readme-intro-gif`: Remake the README preview clip with an illustrated sci-fi intro
+  - **Issue**: `preview.gif` is a raw screen capture of a game in progress with
+    no opening, no titling and nothing that says what the game is about, and the
+    README links it under "Game Preview" as the only thing a visitor sees before
+    clicking through to play. At roughly 11 MB it is also the largest file in
+    the repository.
+  - **Goal**: Remake the clip so it opens on a title sequence whose text is
+    drawn as a sci-fi illustration of the game's characters, the spaceman and
+    the ship, rather than set as plain type, with the gameplay capture after it.
+    Build it in After Effects with the `adobe-after-effects-scripting` skill,
+    and export it small enough that `Replace the README's preview.gif with
+    something smaller` under **Asset Weight and Performance** is finished by the
+    same work. The illustration and the look of the intro are the owner's to
+    make, which is why this item is theirs.
+  - **Done when**: The README's "Game Preview" clip opens on the illustrated
+    title and then shows gameplay, and the file is a fraction of its current
+    11 MB.
+
+## User Feedback
+
+Feedback from this repository's `.user-feedback` inbox that no other section
+of the roadmap holds, each item rewritten as work a run can do. This project
+is in dated mode, so completing an item here applies no version update.
+
+- [ ] `game-mode-ideas`: Write 16 ideas for new game modes
+  - **Issue**: The game has one mode and no name for it. `Script/script.js`
+    plays the same rules at every level: 20 men to collect, asteroids and red
+    mushrooms to avoid, five shields to start, a level-up each time `boxLeft`
+    reaches zero, and a clock that counts up with nothing to reach. Easy, Hard
+    and Extreme change three numbers and nothing else, so there is no second way
+    to play and nothing written down that proposes one.
+  - **Goal**: Write 16 game mode ideas to `docs/game-modes.md`, each naming what
+    the player is trying to do, what ends the mode, which of the existing pieces
+    it reuses (the four block types, the shield count, the men-left counter, the
+    clock, the three difficulty settings) and what it would need that the game
+    does not have yet. They are a shortlist to choose from, so they have to
+    differ from each other in their rules rather than in their difficulty.
+  - **Done when**: `docs/game-modes.md` holds 16 distinct modes and each can be
+    read and understood without the game open.
+- [ ] `asset-ideas`: Write 13 ideas for new game assets
+  - **Issue**: Every image the game draws is in `Image/`, and the set has not
+    grown since the code was derived: one ship, one spaceman, one rock, one
+    mushroom, one bad mushroom, one play-area background, a logo and a favicon,
+    each an SVG with a PNG beside it that `checkPNG()` swaps in when `usePNG` is
+    set. There is one background for the whole game and one sprite per block
+    type, so nothing in the repository proposes what a second set would hold.
+  - **Goal**: Write 13 asset ideas to `docs/asset-ideas.md`, each naming what it
+    is, which element it would be drawn on (`#box`, `.newBlock`, `.badBlock`,
+    `.lifeBlock`, `.noLifeBlock`, `#other` or `#frame`), the size and format it
+    needs to sit beside the existing set, and what it would change about how the
+    game reads. Making the assets is the owner's; this item is the list they
+    would be made from.
+  - **Done when**: `docs/asset-ideas.md` holds 13 distinct assets and each names
+    the element it belongs on and the size and format it has to be.
+- [ ] **User only**: `four-new-levels`: Four levels with a target, a background and artwork of their own
+  - **Issue**: Levels are endless and identical. The level-up branch in
+    `testCollision` in `Script/script.js` raises `level`, grants a shield, puts
+    `boxLeft` back to 20 and decrements `speed`, `limit` and `limitBad` each
+    time 20 men are collected, so level 7 differs from level 1 only in how fast
+    the blocks fall. The background is one image set on `#other` in
+    `style/style.css` and never changes, the block artwork is the same five
+    files at every level, and the clock counts up with nothing to reach.
+  - **Goal**: Build four levels, each ending when a target is reached rather
+    than when 20 men are collected, the target being a time or a score according
+    to the game mode in force, and each drawing its own background and its own
+    block artwork. The code half is a level definition read by both the Play
+    handler and the level-up branch, holding that level's target, background and
+    artwork in place of the three numbers those paths decrement today. The
+    artwork half is four backgrounds and their block sets, which only the owner
+    can make, which is why this item is theirs. Which mode makes a level timed
+    or scored comes from `game-mode-ideas` under **User Feedback**, so that item
+    is settled first.
+  - **Done when**: Playing through shows four levels in turn, each drawing its
+    own background and blocks, and each ending on its own target rather than on
+    20 men collected.
+- [ ] `model-improvement-ideas`: Write 8 improvement ideas read off the game rather than taken from the roadmap
+  - **Issue**: Each of the roadmap's sections was written for a defect somebody
+    found or a want somebody stated, so nothing in `TODO.md` comes from reading
+    the game whole and saying what it most needs. There is no list of
+    improvements that nobody asked for.
+  - **Goal**: Read `index.html`, `style/style.css` and `Script/script.js`, play
+    the published page, and write 8 improvement ideas to
+    `docs/improvement-ideas.md`, chosen by whoever works the item rather than
+    taken from the roadmap or from the feedback inbox. Each idea says what it
+    changes, why the game is better for it, and roughly what it would cost to
+    build. An idea that duplicates an open `TODO.md` item does not count towards
+    the 8.
+  - **Done when**: `docs/improvement-ideas.md` holds 8 ideas, none of them
+    already open in `TODO.md`, each with its reason and its rough cost.
 
 ## Complete
 
@@ -320,4 +463,41 @@ line, so it is not listed here as work.
     yet, but every mouse move runs the whole stack.
   - **Goal**: Bind it once outside the `#start` handler, or call
     `$('#other').off('mousemove')` before binding.
+  - From: UI/UX Override - 12-25-26 game loop verification
+- [x] A freshly loaded page plays harder than Extreme while showing Easy selected
+  - **Issue**: `#easy` is drawn green by `style/style.css` the moment the page
+    loads, but no difficulty handler has run, so the numbers in force are the
+    declarations at `Script/script.js:7-11`. Measured on a fresh page with
+    nothing clicked: good blocks every 300ms and bad blocks every 301ms, against
+    Easy's 450 and 500, Hard's 350 and 350, and Extreme's 300 and 351. So the
+    first game anyone plays runs at Extreme's good-block rate with a bad-block
+    rate faster than any of the three difficulties offers, while the panel says
+    Easy. Pre-existing: the declarations are untouched by the 12-26-26 change
+    and the pre-fix script behaves the same. No queued item covers it - `Keep
+    the chosen difficulty after Stop and game over` is about the two paths that
+    call `$('#easy').click()`, and this is the state before either has run.
+  - **Goal**: Make the state the page loads in one the game actually plays in.
+    Either declare `limit`, `limitBad` and `speed` as Easy's 450, 500 and 4000
+    so the green button and the numbers agree, or leave the declarations alone
+    and highlight no difficulty until one is clicked. Whichever is chosen has to
+    set `baseLimit`, `baseLimitBad` and `baseSpeed` with them, since those are
+    what Play reads from 12-26-26 on.
+  - From: UI/UX Override - 12-26-26 play reset verification
+- [x] Fresh Ship Width 1: Play now narrows the first game's ship below the width
+      the page draws it at
+  - **Issue**: `style/style.css:25` sets `#box { width: 25px }`, so a freshly
+    loaded page draws a 25px ship and `boxSize.width` reads 25. The reset added
+    to the Play handler on 12-26-26 writes `20px` (`Script/script.js:192`),
+    matching the level-up, game-over and Stop paths (`:117`, `:161`, `:293`).
+    The first step the on-page instructions give - load the page, click Play -
+    therefore takes the ship from 25px to 20px before a block has fallen: a fifth
+    off the catcher and off the collision rectangle `syncBoxSize()` copies from
+    it, with no catch, hit or level-up to account for it. The two widths have
+    disagreed since before 12-25-26; what is new is that Play used to leave the
+    width alone, so the first game of a session was the one game that escaped it.
+  - **Goal**: Settle which width a new game starts at and keep it in one place.
+    Either change `style/style.css:25` to `20px`, or change all four script
+    resets to `25px`. One named constant read by all four paths is the version
+    that cannot drift again, and it belongs with `Gather the tuning numbers into
+    one config object` under **Code Structure and Maintainability**.
   - From: UI/UX Override - 12-25-26 game loop verification
