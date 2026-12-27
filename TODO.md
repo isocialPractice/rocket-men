@@ -61,12 +61,12 @@ for instead.
     `Men Left 0` while 20 men are in fact required, and stays wrong until the next
     catch, when it jumps straight to 19 and skips 20 altogether. Seen on all three
     level-ups driven from the browser on 12-27-26, two on Easy and one on Extreme:
-    at the moment `#level` changed the panel read `Level2`, `Men Left0`,
-    `Shields6`. The 12-26-26 run recorded the same `men 0` at Level 2 and `men 16`
-    four catches later without reading it as a defect. Pre-existing and untouched
-    by this change, and no queued item covers it - `four-new-levels` under **User
-    Feedback** describes the same branch, but is about what a level should be
-    rather than about what the panel says.
+    at the moment `#level` changed all three read `Level2` and `Men Left0`, with
+    the shields at 6, 6 and 2. The 12-26-26 run recorded the same `men 0` at
+    Level 2 and `men 16` four catches later without reading it as a defect.
+    Pre-existing and untouched by this change, and no queued item covers it -
+    `four-new-levels` under **User Feedback** describes the same branch, but is
+    about what a level should be rather than about what the panel says.
   - **Goal**: Write the readout in the level-up branch beside the `#level` and
     `#lives` lines it already writes, the same way the Play handler does, so the
     panel follows the counter it is drawn from.
