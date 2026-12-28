@@ -5,6 +5,39 @@
 All notable changes to Rocket Men are recorded here, newest first, keyed by the date
 the work was applied.
 
+## [12.28.2026]
+
+### Fixed
+
+- The scoreboard a freshly loaded page shows is now drawn from the variables the game
+  plays by. `index.html` hard-coded the opening panel as `Men Left 0`, `Level 0` and
+  `Shields 0` while `Script/script.js` declared 20 men, level 1 and 5 shields, so three
+  of the five readouts disagreed with the state in force and `Level 0` named a level
+  the game has no code for. The ready handler now writes the score, men left, level and
+  shields beside the clock line it already wrote, so the declarations are the one place
+  the panel is drawn from. `index.html` keeps its own copy of each number, which the
+  handler overwrites once the document is ready.
+- A level-up no longer leaves the Men Left readout reading 0. The branch put `boxLeft`
+  back to 20 and refreshed the level and shields, but never the readout drawn from it,
+  so from the moment a level was won the panel said no men were required and stayed
+  wrong until the next catch, when it jumped to 19 and skipped 20 altogether. The
+  readout is now written beside the other two.
+
+### Changed
+
+- Extreme drops asteroids every 300ms rather than every 350ms, so the threat rate rises
+  with the setting a player picks instead of staying flat across the top two. Hard and
+  Extreme both dropped asteroids every 350ms and differed only in the good-block rate,
+  350 against 300, and the fall time, 3500 against 3000 - which handed an Extreme player
+  more men to catch at exactly the threat Hard offered. The asteroid interval now reads
+  500, 350 and 300 across Easy, Hard and Extreme.
+- Easy stays the difficulty a fresh page starts on. The 12-27-26 entry below made a fresh
+  page play what its green Easy button claims; what it left open was whether Easy is the
+  right landing place for a first-time player. It is: it is the gentlest of the three and
+  still not trivially survivable, costing an automated catcher four of five shields to
+  finish level 1, and leaving it there keeps the highlighted button honest. Recorded here
+  because nothing in the code changed for it.
+
 ## [12.27.2026]
 
 ### Fixed

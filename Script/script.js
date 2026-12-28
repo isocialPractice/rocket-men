@@ -60,7 +60,9 @@ $(document).ready(function () {
  $('#extreme').click(function () {
   speed = baseSpeed = 3000;
   limit = baseLimit = 300;
-  limitBad = baseLimitBad = 350;
+  //asteroids come faster here than at Hard's 350ms, so the threat rate rises
+  //with the setting rather than staying flat across the top two
+  limitBad = baseLimitBad = 300;
   $('#easy').css('background-color', 'white');
   $('#easy').css('color', 'black');
   $('#hard').css('background-color', 'white');
@@ -79,6 +81,12 @@ $(document).ready(function () {
  }
  //sets the timer
  $('#bottom').html(min + " " + sec);
+ //draws the rest of the panel from the declarations above, so a freshly loaded
+ //page reports the state the game is actually in
+ $('#score').html('Score<br/>' + score);
+ $('#boxLeft').html('Men Left<br/>' + boxLeft);
+ $('#level').html('Level<br/>' + level);
+ $('#lives').html('Shields<br/>' + lives);
  //colision in the game																	
  function testCollision(position1, size1, position2, size2, el) {
   if (((position1.left + size1.width) > position2.left)
@@ -124,6 +132,7 @@ $(document).ready(function () {
     syncBoxSize();
     $('#level').html('Level<br/>' + level);
     $('#lives').html('Shields<br/>' + lives);
+    $('#boxLeft').html('Men Left<br/>' + boxLeft);
     clearInterval(dropBox);
     clearInterval(baddropBox);
     mouseoff = 13;
