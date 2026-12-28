@@ -59,16 +59,18 @@ for instead.
     markup - `Score 0` at `:40`, `Men Left 0`, `Level 0` and `Shields 0` at
     `:44-46`, and the clock's `00` at `:38` - while `Script/script.js:83-89`
     now draws all five from the variables when the document is ready. The two
-    are a frame apart and the first paint does not always arrive second. In two
+    are a frame apart and the first paint does not always arrive second. In three
     samples of 12 loads at 1280px from a local server, a `requestAnimationFrame`
     callback installed before any page script found `Men Left 0 / Level 0 /
-    Shields 0` still standing on 3 of 12 and then 4 of 12 - roughly a quarter of
-    loads - with the first painted frame arriving about 12ms ahead of the
+    Shields 0` still standing on 3, then 4, then 2 of the 12 - roughly a quarter
+    of loads - with the first painted frame arriving about 12ms ahead of the
     handler on those, and the handler winning by about 2.6ms on the rest. Served
     in eight chunks, which is what a slow connection does to the same document,
-    the zeros held 29 of the 56 painted frames the panel appeared in, about
-    490ms, and a CDP screencast of that load shows them on screen before the
-    handler replaces them. The clock readout also halves in height as the
+    the zeros held 30 of the 56 painted frames the panel appeared in, about
+    500ms, and a CDP screencast of that load shows them on screen before the
+    handler replaces them. Slowing the main thread 20x does not reproduce it:
+    the whole parse slows and the handler still lands first. It is the parser
+    yielding part way through the body that opens the window, not CPU load. The clock readout also halves in height as the
     handler lands, 55px to 28px, because the markup's `<br>00` is a blank line
     and then the number while the handler's `0 0` is one line; the other four
     readouts keep their size and place. Not a regression - before this change
