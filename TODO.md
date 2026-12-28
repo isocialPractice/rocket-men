@@ -86,6 +86,35 @@ for instead.
     handler keeps its writes and stays the one source the panel is drawn from;
     the markup only has to stop contradicting it before the handler runs.
   - From: UI/UX Override - 12-28-26 scoreboard readouts verification
+- [ ] Nothing floors the per-level decrements, so a long game takes the
+      tuning numbers to zero
+  - **Issue**: The level-up branch takes 100ms off `speed` and 10ms off
+    `limit` and `limitBad` every time 20 men are collected
+    (`Script/script.js:125-127`), and nothing bounds the three below. From
+    Extreme's 3000, 300 and 300 all three reach 0 on the thirtieth level-up,
+    so from level 31 on a block no longer falls: `fallBlock` animates over
+    0ms, and the bundled jQuery 1.11.1 runs every tween at 100% on the first
+    tick (`Script/jquery-latest.js:7297-7300`), so the clone appears at the
+    top of the frame and its complete callback removes it in the same tick.
+    The two spawn timers are restarted in the same branch with an interval of
+    0, which the HTML spec clamps to 4ms once a timer is nested, about 250
+    clones a second each for the 10ms collision loop to walk. Hard reaches the
+    same state at level 36 and Easy at level 41, `speed` first, and the
+    level-up after that takes all three negative. Pre-existing, and this turn
+    did not move the level it bites at: Extreme's `speed` and `limit` already
+    reached 0 on the thirtieth level-up, so bringing its asteroid rate to 300
+    only moved `limitBad` onto the same level-up rather than five later.
+    Noticed while reviewing that change. No queued item covers it - `Gather
+    the tuning numbers into one config object` under **Code Structure and
+    Maintainability** is about where these numbers live, not about bounding
+    them.
+  - **Goal**: Floor the three decrements in the level-up branch that applies
+    them, at values the game still plays at, so a long game keeps falling
+    blocks rather than flattening into instant ones, and settle what a level
+    past the floor raises instead. The floors belong with `Gather the tuning
+    numbers into one config object`, which already makes the case for one
+    place to read these numbers from.
+  - From: UI/UX Override - 12-28-26 scoreboard readouts verification
 
 ## Page Load and Dependencies
 
