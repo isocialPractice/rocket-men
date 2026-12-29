@@ -23,6 +23,17 @@ $(document).ready(function () {
  var baseSpeed = speed;
  var baseLimit = limit;
  var baseLimitBad = limitBad;
+ //the floors the per-level decrements stop at. Without them a long game takes
+ //all three to 0 and then negative - from Extreme's 3000, 300 and 300 that is
+ //the thirtieth level-up - where fallBlock animates over 0ms and jQuery runs
+ //the whole tween on the first tick, so a block appears at the top of the frame
+ //and is removed again without ever falling, while the two spawn timers drop to
+ //the 4ms a nested timer is clamped to and flood the collision loop with clones.
+ //At these values a block still crosses the frame in a second and each spawn
+ //timer stays well clear of that clamp.
+ var minSpeed = 1000;
+ var minLimit = 150;
+ var minLimitBad = 150;
  //interval handles, declared so clearing one before the first game cannot throw
  var myCounter;
  var dropBox;
@@ -122,9 +133,12 @@ $(document).ready(function () {
    }
    if (boxLeft === 0) {
     level++;
-    speed -= 100;
-    limit -= 10;
-    limitBad -= 10;
+    //a level-up past the floors still raises the level, the shield and the men
+    //left; the three tuning numbers hold where they are, so the game settles at
+    //its fastest rather than running out the bottom of them
+    speed = Math.max(minSpeed, speed - 100);
+    limit = Math.max(minLimit, limit - 10);
+    limitBad = Math.max(minLimitBad, limitBad - 10);
     lives++;
     boxLeft = 20;
     $('#box').css('width', boxWidth);

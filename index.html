@@ -35,15 +35,18 @@
       <div id="mins">TIME COUNTER</div>
       <div id="secs"></div>
      </div>
-     <div id="bottom"><br>00</div>
+     <!-- This readout and the four below it open at the values Script/script.js
+          declares, so the first paint is already right whether it lands before or
+          after the ready handler redraws the panel from those same variables. -->
+     <div id="bottom">0 0</div>
     </div>   
-    <div id="score"> Score<br>0</div>
+    <div id="score">Score<br>0</div>
     <div id="button">
      <!-- Game status. -->
      <div class="center">
-      <div id="boxLeft">Men Left <br>0</div>
-      <div id="level">Level <br>0</div>
-      <div id="lives">Shields <br>0</div>
+      <div id="boxLeft">Men Left<br>20</div>
+      <div id="level">Level<br>1</div>
+      <div id="lives">Shields<br>5</div>
      </div>
      <!-- Game options. -->
      <div id="easy">

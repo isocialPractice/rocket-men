@@ -5,6 +5,37 @@
 All notable changes to Rocket Men are recorded here, newest first, keyed by the date
 the work was applied.
 
+## [12.29.2026]
+
+### Fixed
+
+- The scoreboard reads right from the first painted frame, however the load falls out.
+  The 12-28-26 entry below made the ready handler draw all five readouts from the
+  variables, and left `index.html` carrying the old `Men Left 0`, `Level 0`, `Shields 0`
+  and `<br>00` for the frames before that handler runs. Those two are a frame apart and
+  the first paint does not always arrive second: over three samples of 12 loads at
+  1280px the markup's zeros were still standing when the frame was taken on 3, then 4,
+  then 2 of the 12, and on a document served in eight chunks, which is what a slow
+  connection does to it, they held 30 of the 56 painted frames, about half a second. The
+  markup now opens at the same numbers the script declares - `Score 0`, `Men Left 20`,
+  `Level 1`, `Shields 5` and a one-line `0 0` clock - so whichever side of the race
+  wins, the panel says one thing. The handler keeps its writes and stays the one source
+  the panel is drawn from. The clock also stops halving in height as the handler lands,
+  55px to 28px, which was the markup's `<br>00` being a blank line and then a number
+  where the handler writes one line.
+- A long game no longer flattens into instant blocks. Every level-up took 100ms off the
+  fall time and 10ms off each of the two spawn intervals with nothing bounding them, so
+  from Extreme's 3000, 300 and 300 all three reached 0 on the thirtieth level-up, and
+  the level-up after that took them negative. At 0 a block animates over no time at all
+  and the bundled jQuery runs the whole tween on the first tick, so it appeared at the
+  top of the frame and was removed again without ever falling, while the two spawn
+  timers dropped to the 4ms a nested timer is clamped to and buried the collision loop
+  in clones. Hard reached the same state at level 36 and Easy at level 41. The three
+  decrements now stop at a fall time of 1000ms and spawn intervals of 150ms, reached at
+  level 21 on Extreme, 26 on Hard and 36 on Easy. A level-up past those floors raises
+  the level, the shield and the men left as it always did; the tuning numbers hold, so
+  the game settles at its fastest instead of running out the bottom of them.
+
 ## [12.28.2026]
 
 ### Fixed
