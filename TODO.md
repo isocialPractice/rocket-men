@@ -74,6 +74,42 @@ for instead.
     followed the cursor onto the parked block, and a block dropped on the ship
     was still collected.
   - From: UI/UX Override - 12-29-26 scoreboard opening values and decrement floors
+- [ ] `usePNG` at 1 does not swap the artwork, it removes it
+  - **Issue**: Every image path the script sets is written `../Image/...` -
+    `Script/script.js:145` and `:330-334` - but a URL in an inline style
+    resolves against the document, not against the stylesheet, and the document
+    is `index.html` at the repository root. `../Image/` is therefore one level
+    above the page, where no such folder exists, while the same paths are
+    correct in `style/style.css` because that file does sit in `style/`.
+    `index.html:6` and `:15` show the document's own form, `Image/...`. So with
+    `usePNG` set to `1` at `:3`, `checkPNG()` runs on ready and replaces five
+    working backgrounds with five that do not load, and the elements fall back
+    to their `background-color`: `#box` and `.badBlock` are `transparent`
+    (`style/style.css`), so the spacecraft and every asteroid become invisible
+    from the first frame, and `.newBlock` becomes a plain `#add123` square. The
+    same branch also disagrees with itself - `:145` paints the ship with
+    `logo.png` where `checkPNG()` paints it with `SpaceShip.png` - and the two
+    spawn timers the level-up branch recreates (`:163-177`) omit the
+    `checkPNG()` call the Play handler's four make (`:265`, `:275`, `:285`,
+    `:295`), so from level 2 on a good or bad block is only reached by a later
+    `lifedropBox` or `nolifedropBox` tick, 10000ms and 5000ms apart, while a
+    block lives `speed` ms. Pre-existing and not from the 12-29-26 work:
+    `usePNG` ships at `0`, so `checkPNG()` returns on its first comparison and
+    nothing differs today. Found while reading the level-up branch the
+    decrement floors were added to. Two open items under **Asset Weight and
+    Performance** describe this code as working - `Stop calling checkPNG()
+    once per spawned block` says it "re-sets five background images across
+    every matching element", and `Set the artwork from CSS and leave it there`
+    says `checkPNG()` "overrides the same five from script when `usePNG` is
+    on" - and neither is true as written.
+  - **Goal**: Give the artwork one owner rather than correcting six paths and
+    adding a seventh call site. `Set the artwork from CSS and leave it there`
+    already proposes it; this is the correctness reason for doing it rather
+    than only a tidiness one. Whichever way it is settled, correct the two item
+    descriptions above, and leave the two spawn setups doing the same thing -
+    see `Pull the duplicated spawn setup into one function` under **Code
+    Structure and Maintainability**.
+  - From: UI/UX Override - 12-29-26 scoreboard opening values and decrement floors
 
 ## Page Load and Dependencies
 
@@ -284,6 +320,11 @@ how much has to be read to make a change safely. Behaviour stays as it is.
     12-27-26, holding the ship's starting width for the four resets that put it
     back, and it is the one of them that also has to be kept in step with
     `style/style.css`, which draws `#box` at the same width.
+    `minSpeed`, `minLimit` and `minLimitBad` joined them on 12-29-26, holding
+    the floors the level-up decrements stop at, so `speed`, `limit` and
+    `limitBad` each now live in three variables - the current value, the base a
+    new game returns to, and the floor - which have to be read together to know
+    what the game plays at.
 - [ ] Put the script under `'use strict'`
   - Worth doing after the globals above are declared, since strict mode is what
     stops the next one being added.
