@@ -50,71 +50,30 @@ for instead.
     **Responsive Layout and UI/UX**, which now carries the reachability test.
   - From: UI/UX Override - 12-25-26 game loop verification
 
-### UI/UX Override - 12-28-26 scoreboard readouts verification
+### UI/UX Override - 12-29-26 scoreboard opening values and decrement floors
 
 #### Found Issues
 
-- [ ] The panel paints the old markup zeros before the ready handler redraws it
-  - **Issue**: `index.html` still carries the scoreboard's opening values as
-    markup - `Score 0` at `:40`, `Men Left 0`, `Level 0` and `Shields 0` at
-    `:44-46`, and the clock's `00` at `:38` - while `Script/script.js:83-89`
-    now draws all five from the variables when the document is ready. The two
-    are a frame apart and the first paint does not always arrive second. In
-    three samples of 12 loads at 1280px from a local server, a
-    `requestAnimationFrame` callback installed before any page script found
-    `Men Left 0 / Level 0 / Shields 0` still standing on 3, then 4, then 2 of
-    the 12 - roughly a quarter of loads - with the first painted frame
-    arriving about 12ms ahead of the handler on those, and the handler winning
-    by about 2.6ms on the rest. Served in eight chunks, which is what a slow
-    connection does to the same document, the zeros held 30 of the 56 painted
-    frames the panel appeared in, about 500ms, and a CDP screencast of that
-    load shows them on screen before the handler replaces them. Slowing the
-    main thread 20x does not reproduce it: the whole parse slows and the
-    handler still lands first, so it is the parser yielding part way through
-    the body that opens the window, not CPU load. The clock readout also
-    halves in height as the handler lands, 55px to 28px, because the markup's
-    `<br>00` is a blank line and then the number while the handler's `0 0` is
-    one line; the other four readouts keep their size and place. Not a
-    regression - before this change the zeros never went away at all, which is
-    the defect that was fixed - but the residue of drawing the panel in the
-    handler while leaving the old numbers in the markup, which is the trade
-    the completed item named and took deliberately.
-  - **Goal**: Put the four numbers in `index.html` in step with the
-    declarations at `Script/script.js:14-17` - `Score 0`, `Men Left 20`,
-    `Level 1`, `Shields 5` - and the clock markup in step with `:83`, so the
-    first paint is already right whichever side of the race wins. The ready
-    handler keeps its writes and stays the one source the panel is drawn from;
-    the markup only has to stop contradicting it before the handler runs.
-  - From: UI/UX Override - 12-28-26 scoreboard readouts verification
-- [ ] Nothing floors the per-level decrements, so a long game takes the
-      tuning numbers to zero
-  - **Issue**: The level-up branch takes 100ms off `speed` and 10ms off
-    `limit` and `limitBad` every time 20 men are collected
-    (`Script/script.js:125-127`), and nothing bounds the three below. From
-    Extreme's 3000, 300 and 300 all three reach 0 on the thirtieth level-up,
-    so from level 31 on a block no longer falls: `fallBlock` animates over
-    0ms, and the bundled jQuery 1.11.1 runs every tween at 100% on the first
-    tick (`Script/jquery-latest.js:7297-7300`), so the clone appears at the
-    top of the frame and its complete callback removes it in the same tick.
-    The two spawn timers are restarted in the same branch with an interval of
-    0, which the HTML spec clamps to 4ms once a timer is nested, about 250
-    clones a second each for the 10ms collision loop to walk. Hard reaches the
-    same state at level 36 and Easy at level 41, `speed` first, and the
-    level-up after that takes all three negative. Pre-existing, and this turn
-    did not move the level it bites at: Extreme's `speed` and `limit` already
-    reached 0 on the thirtieth level-up, so bringing its asteroid rate to 300
-    only moved `limitBad` onto the same level-up rather than five later.
-    Noticed while reviewing that change. No queued item covers it - `Gather
-    the tuning numbers into one config object` under **Code Structure and
-    Maintainability** is about where these numbers live, not about bounding
-    them.
-  - **Goal**: Floor the three decrements in the level-up branch that applies
-    them, at values the game still plays at, so a long game keeps falling
-    blocks rather than flattening into instant ones, and settle what a level
-    past the floor raises instead. The floors belong with `Gather the tuning
-    numbers into one config object`, which already makes the case for one
-    place to read these numbers from.
-  - From: UI/UX Override - 12-28-26 scoreboard readouts verification
+- [ ] A falling block under the cursor stops the ship from following the mouse
+  - **Issue**: Play binds the mousemove handler to `#other`, but a block is
+    cloned into `#inner` as a sibling of `#other` rather than a child of it, and
+    paints above it. While the cursor sits over a block, `#other` never receives
+    the event, so the ship holds its last position until the cursor clears the
+    block. Shown on 12-29-26 with a 40px block parked under the cursor at the
+    opening level on Easy: a move onto that point left the ship where it was,
+    and the same move with the block gone carried it there. It is not from the
+    12-29-26 work - the same probe behaves identically against `HEAD`, and it
+    needs no level-up to appear - but the decrement floors make it easier to
+    meet, since a frame at the floor values holds a median of 17 to 21 blocks
+    against the 9 to 16 of the opening level.
+  - **Goal**: Give `.newBlock`, `.badBlock`, `.lifeBlock` and `.noLifeBlock`
+    `pointer-events: none` in `style/style.css`, so a block cannot take a mouse
+    event the play area needs. Nothing reads a click or a hover on a block:
+    `collisionBox` runs on a 10ms timer and compares positions, never events.
+    Confirmed on 12-29-26 by applying that one rule at runtime - the ship
+    followed the cursor onto the parked block, and a block dropped on the ship
+    was still collected.
+  - From: UI/UX Override - 12-29-26 scoreboard opening values and decrement floors
 
 ## Page Load and Dependencies
 
@@ -180,6 +139,20 @@ decide whether a game can be finished, restarted and scored correctly.
     first twelve asteroids and the level-up read at the instant `#level` changed;
     it passes nine of nine against the fixed files and three of nine against the
     same files at the previous commit. Not committed, for the same reason.
+  - The two fixes of 12-29-26 join them too: that every painted frame of a load
+    reads the opening values rather than the `0` and `00` the markup used to
+    carry, and that the three per-level decrements stop at 1000ms, 150ms and
+    150ms rather than running to zero and past it. The first was asserted by
+    sampling all five readouts on every animation frame from before the body was
+    parsed, over twelve plain loads and three loads served in 8, 16 and 40 chunks;
+    the second by driving each difficulty past its floor through forced catches
+    and then measuring, over a 3s window, the gap between spawns, the time a
+    block takes to fall, and the `top` it is removed at. Both come from a
+    throwaway Playwright driver that passes against the fixed files and fails
+    against the same files at the previous commit, where the chunked loads paint
+    the zeros for 234ms to 633ms and level 37 on Extreme spawns 253 blocks a
+    second per kind and removes each in the tick it appears in. Not committed,
+    for the same reason.
 
 ## Input and Controls
 
@@ -444,19 +417,8 @@ is in dated mode, so completing an item here applies no version update.
 
 ## Complete
 
-> 2 earlier items in `TODO-archive.md`, newest last.
+> 4 earlier items in `TODO-archive.md`, newest last.
 
-- [x] End the game when shields fall past zero, not only on exactly zero
-  - `Script/script.js:137` tests `lives == 0`, and `:92` takes two shields at a
-    time for a bad mushroom. From one shield that lands on -1, the test never
-    matches, and the game runs on with negative shields.
-  - From: Game Loop Correctness
-- [x] Clear the running spawn timers when Play is clicked
-  - The `#start` handler assigns `dropBox`, `baddropBox`, `lifedropBox` and
-    `nolifedropBox` without clearing whatever is already running. A second
-    Play, with no Stop between, orphans the first set and the spawn rate
-    doubles for as long as the page is open.
-  - From: Game Loop Correctness
 - [x] Keep the collision rectangle the same width as the drawn ship
   - Collecting a man widens the element by 10px and `boxSize.width` by 5;
     taking a hit narrows the element by 4px and `boxSize.width` by 3. The
@@ -601,3 +563,64 @@ is in dated mode, so completing an item here applies no version update.
     the four numbers in `index.html` to match is the smaller change and leaves
     the two copies free to drift again.
   - From: UI/UX Override - 12-27-26 fresh page defaults verification
+- [x] The panel paints the old markup zeros before the ready handler redraws it
+  - **Issue**: `index.html` still carries the scoreboard's opening values as
+    markup - `Score 0` at `:40`, `Men Left 0`, `Level 0` and `Shields 0` at
+    `:44-46`, and the clock's `00` at `:38` - while `Script/script.js:83-89`
+    now draws all five from the variables when the document is ready. The two
+    are a frame apart and the first paint does not always arrive second. In
+    three samples of 12 loads at 1280px from a local server, a
+    `requestAnimationFrame` callback installed before any page script found
+    `Men Left 0 / Level 0 / Shields 0` still standing on 3, then 4, then 2 of
+    the 12 - roughly a quarter of loads - with the first painted frame
+    arriving about 12ms ahead of the handler on those, and the handler winning
+    by about 2.6ms on the rest. Served in eight chunks, which is what a slow
+    connection does to the same document, the zeros held 30 of the 56 painted
+    frames the panel appeared in, about 500ms, and a CDP screencast of that
+    load shows them on screen before the handler replaces them. Slowing the
+    main thread 20x does not reproduce it: the whole parse slows and the
+    handler still lands first, so it is the parser yielding part way through
+    the body that opens the window, not CPU load. The clock readout also
+    halves in height as the handler lands, 55px to 28px, because the markup's
+    `<br>00` is a blank line and then the number while the handler's `0 0` is
+    one line; the other four readouts keep their size and place. Not a
+    regression - before this change the zeros never went away at all, which is
+    the defect that was fixed - but the residue of drawing the panel in the
+    handler while leaving the old numbers in the markup, which is the trade
+    the completed item named and took deliberately.
+  - **Goal**: Put the four numbers in `index.html` in step with the
+    declarations at `Script/script.js:14-17` - `Score 0`, `Men Left 20`,
+    `Level 1`, `Shields 5` - and the clock markup in step with `:83`, so the
+    first paint is already right whichever side of the race wins. The ready
+    handler keeps its writes and stays the one source the panel is drawn from;
+    the markup only has to stop contradicting it before the handler runs.
+  - From: UI/UX Override - 12-28-26 scoreboard readouts verification
+- [x] Nothing floors the per-level decrements, so a long game takes the
+      tuning numbers to zero
+  - **Issue**: The level-up branch takes 100ms off `speed` and 10ms off
+    `limit` and `limitBad` every time 20 men are collected
+    (`Script/script.js:125-127`), and nothing bounds the three below. From
+    Extreme's 3000, 300 and 300 all three reach 0 on the thirtieth level-up,
+    so from level 31 on a block no longer falls: `fallBlock` animates over
+    0ms, and the bundled jQuery 1.11.1 runs every tween at 100% on the first
+    tick (`Script/jquery-latest.js:7297-7300`), so the clone appears at the
+    top of the frame and its complete callback removes it in the same tick.
+    The two spawn timers are restarted in the same branch with an interval of
+    0, which the HTML spec clamps to 4ms once a timer is nested, about 250
+    clones a second each for the 10ms collision loop to walk. Hard reaches the
+    same state at level 36 and Easy at level 41, `speed` first, and the
+    level-up after that takes all three negative. Pre-existing, and this turn
+    did not move the level it bites at: Extreme's `speed` and `limit` already
+    reached 0 on the thirtieth level-up, so bringing its asteroid rate to 300
+    only moved `limitBad` onto the same level-up rather than five later.
+    Noticed while reviewing that change. No queued item covers it - `Gather
+    the tuning numbers into one config object` under **Code Structure and
+    Maintainability** is about where these numbers live, not about bounding
+    them.
+  - **Goal**: Floor the three decrements in the level-up branch that applies
+    them, at values the game still plays at, so a long game keeps falling
+    blocks rather than flattening into instant ones, and settle what a level
+    past the floor raises instead. The floors belong with `Gather the tuning
+    numbers into one config object`, which already makes the case for one
+    place to read these numbers from.
+  - From: UI/UX Override - 12-28-26 scoreboard readouts verification
