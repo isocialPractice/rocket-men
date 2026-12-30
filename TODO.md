@@ -50,6 +50,29 @@ for instead.
     **Responsive Layout and UI/UX**, which now carries the reachability test.
   - From: UI/UX Override - 12-25-26 game loop verification
 
+### Code Review Override - 12-30-26 stale artwork description
+
+#### Found Issues
+
+- [ ] An open item still describes `checkPNG()` and `usePNG` as live code
+  - **Issue**: The `asset-ideas` item under **User Feedback** describes each
+    image as "an SVG with a PNG beside it that `checkPNG()` swaps in when
+    `usePNG` is set". The 12-30-26 work removed the flag, the function and all
+    five of its call sites, so nothing in `Script/script.js` sets artwork and
+    neither name exists in the repository. That item's **Goal** is to write
+    `docs/asset-ideas.md`, so a run working it from this description would
+    publish a docs page naming a function the code does not have. The 12-29-26
+    finding did ask for the stale descriptions to be corrected, but it named
+    only the two **Asset Weight and Performance** items, which this run
+    corrected as it completed them; this third one was not named and was missed.
+  - **Goal**: Replace that clause with what the stylesheet now does - each image
+    is an SVG in `style/style.css` with the PNG alternative beside it as a
+    comment, which is the one place to switch it. Change nothing else about the
+    item: the `asset-ideas` term, its place under **User Feedback** and its
+    **Goal** and **Done when** lines stay exactly as they are, since
+    `.user-feedback/marked.md` lists the item by that term.
+  - From: Code Review Override - 12-30-26 stale artwork description
+
 ## Page Load and Dependencies
 
 Covers the document head, the scripts the page pulls in, and the metadata a
