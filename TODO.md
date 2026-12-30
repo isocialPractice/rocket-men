@@ -50,67 +50,6 @@ for instead.
     **Responsive Layout and UI/UX**, which now carries the reachability test.
   - From: UI/UX Override - 12-25-26 game loop verification
 
-### UI/UX Override - 12-29-26 scoreboard opening values and decrement floors
-
-#### Found Issues
-
-- [ ] A falling block under the cursor stops the ship from following the mouse
-  - **Issue**: Play binds the mousemove handler to `#other`, but a block is
-    cloned into `#inner` as a sibling of `#other` rather than a child of it, and
-    paints above it. While the cursor sits over a block, `#other` never receives
-    the event, so the ship holds its last position until the cursor clears the
-    block. Shown on 12-29-26 with a 40px block parked under the cursor at the
-    opening level on Easy: a move onto that point left the ship where it was,
-    and the same move with the block gone carried it there. It is not from the
-    12-29-26 work - the same probe behaves identically against `HEAD`, and it
-    needs no level-up to appear - but the decrement floors make it easier to
-    meet, since a frame at the floor values holds a median of 17 to 21 blocks
-    against the 9 to 16 of the opening level.
-  - **Goal**: Give `.newBlock`, `.badBlock`, `.lifeBlock` and `.noLifeBlock`
-    `pointer-events: none` in `style/style.css`, so a block cannot take a mouse
-    event the play area needs. Nothing reads a click or a hover on a block:
-    `collisionBox` runs on a 10ms timer and compares positions, never events.
-    Confirmed on 12-29-26 by applying that one rule at runtime - the ship
-    followed the cursor onto the parked block, and a block dropped on the ship
-    was still collected.
-  - From: UI/UX Override - 12-29-26 scoreboard opening values and decrement floors
-- [ ] `usePNG` at 1 does not swap the artwork, it removes it
-  - **Issue**: Every image path the script sets is written `../Image/...` -
-    `Script/script.js:145` and `:330-334` - but a URL in an inline style
-    resolves against the document, not against the stylesheet, and the document
-    is `index.html` at the repository root. `../Image/` is therefore one level
-    above the page, where no such folder exists, while the same paths are
-    correct in `style/style.css` because that file does sit in `style/`.
-    `index.html:6` and `:15` show the document's own form, `Image/...`. So with
-    `usePNG` set to `1` at `:3`, `checkPNG()` runs on ready and replaces five
-    working backgrounds with five that do not load, and the elements fall back
-    to their `background-color`: `#box` and `.badBlock` are `transparent`
-    (`style/style.css`), so the spacecraft and every asteroid become invisible
-    from the first frame, and `.newBlock` becomes a plain `#add123` square. The
-    same branch also disagrees with itself - `:145` paints the ship with
-    `logo.png` where `checkPNG()` paints it with `SpaceShip.png` - and the two
-    spawn timers the level-up branch recreates (`:163-177`) omit the
-    `checkPNG()` call the Play handler's four make (`:265`, `:275`, `:285`,
-    `:295`), so from level 2 on a good or bad block is only reached by a later
-    `lifedropBox` or `nolifedropBox` tick, 10000ms and 5000ms apart, while a
-    block lives `speed` ms. Pre-existing and not from the 12-29-26 work:
-    `usePNG` ships at `0`, so `checkPNG()` returns on its first comparison and
-    nothing differs today. Found while reading the level-up branch the
-    decrement floors were added to. Two open items under **Asset Weight and
-    Performance** describe this code as working - `Stop calling checkPNG()
-    once per spawned block` says it "re-sets five background images across
-    every matching element", and `Set the artwork from CSS and leave it there`
-    says `checkPNG()` "overrides the same five from script when `usePNG` is
-    on" - and neither is true as written.
-  - **Goal**: Give the artwork one owner rather than correcting six paths and
-    adding a seventh call site. `Set the artwork from CSS and leave it there`
-    already proposes it; this is the correctness reason for doing it rather
-    than only a tidiness one. Whichever way it is settled, correct the two item
-    descriptions above, and leave the two spawn setups doing the same thing -
-    see `Pull the duplicated spawn setup into one function` under **Code
-    Structure and Maintainability**.
-  - From: UI/UX Override - 12-29-26 scoreboard opening values and decrement floors
-
 ## Page Load and Dependencies
 
 Covers the document head, the scripts the page pulls in, and the metadata a
@@ -189,6 +128,27 @@ decide whether a game can be finished, restarted and scored correctly.
     the zeros for 234ms to 633ms and level 37 on Extreme spawns 253 blocks a
     second per kind and removes each in the tick it appears in. Not committed,
     for the same reason.
+  - The two fixes of 12-30-26 join them too: that a falling block under the
+    cursor no longer stops the ship, and that nothing in the script paints over
+    the stylesheet's artwork. The first was asserted both by parking a 40px
+    block of each of the four classes on a point inside `#other` and reading
+    `#box` back, and by sweeping the cursor across the frame for nine seconds on
+    Easy and on Extreme with the real spawn timers running, comparing the ship's
+    travel against the cursor's on every pair of samples the scoreboard held
+    still across; the second by reading every drawn element's computed
+    background and inline style at load, after Play, across a level-up, at game
+    over and after Stop, and by serving the page over HTTP from one level above
+    the repository, where a path resolving above the page arrives as a visible
+    404. Both come from a throwaway Playwright driver that passes 112 of 112
+    against the fixed files, five runs running, and 80 of 112 against the same
+    files at the previous commit, where the sweep stalls the ship three times on
+    Easy and once on Extreme with a block over the cursor, and `elementFromPoint`
+    returns the block rather than `#other`. The artwork half wants reading
+    carefully: `usePNG` shipped at 0, so the removed `checkPNG()` was inert and
+    only the source checks separate the two commits. Setting that flag to 1 at
+    the previous commit is what shows the path was broken - 34 requests for
+    `/Image/*.png` one level above the page, every one a 404, and the ship left
+    pointing at an image that never loads. Not committed, for the same reason.
 
 ## Input and Controls
 
@@ -275,7 +235,11 @@ verified by looking at the running page.
 ## Asset Weight and Performance
 
 Covers what a visitor downloads before they can play, and the work the script
-repeats while they do. Nothing here changes how the game behaves.
+repeats while they do. Nothing here changes how the game behaves. The repeated
+work the section was opened for - a `checkPNG()` call on every spawned block -
+was settled on 12-30-26 by giving `style/style.css` sole ownership of the
+artwork; both of those items are checked in `## Complete`, and what is left here
+is download weight.
 
 - [ ] Compress or replace the play-area background `Image/SpaceBattle.gif`
   - It is roughly 6 MB, and it is the background of `#other`, so it is
@@ -283,15 +247,6 @@ repeats while they do. Nothing here changes how the game behaves.
 - [ ] Replace the README's `preview.gif` with something smaller
   - At roughly 11 MB it is the largest file in the repository, and it loads for
     anyone who opens the README.
-- [ ] Stop calling `checkPNG()` once per spawned block
-  - Each of the four spawn timers calls it on every tick. With `usePNG` at 0 it
-    returns on the first comparison, so what it costs today is the call itself;
-    with `usePNG` on, every tick re-sets five background images across every
-    matching element.
-- [ ] Set the artwork from CSS and leave it there
-  - `style.css` already sets each block's background image, and `checkPNG()`
-    overrides the same five from script when `usePNG` is on. One of the two
-    should own it.
 
 ## Code Structure and Maintainability
 
@@ -307,6 +262,10 @@ how much has to be read to make a change safely. Behaviour stays as it is.
   - The level-up branch inside `testCollision` carries its own copy of
     `fallBlock` and of the good and bad spawn timers, which the Play handler
     also defines. A change to spawning has to be made in both.
+  - The one way the two copies differed - the Play handler's four timers called
+    `checkPNG()` and the level-up branch's two did not - was closed on 12-30-26
+    by removing that call from the script altogether, so the duplication is now
+    the whole of what is left to settle here.
 - [ ] Toggle a class for the selected difficulty
   - Each of the three handlers sets six colours by hand across all three
     buttons, which is the same nine lines written three times.
@@ -458,52 +417,8 @@ is in dated mode, so completing an item here applies no version update.
 
 ## Complete
 
-> 4 earlier items in `TODO-archive.md`, newest last.
+> 8 earlier items in `TODO-archive.md`, newest last.
 
-- [x] Keep the collision rectangle the same width as the drawn ship
-  - Collecting a man widens the element by 10px and `boxSize.width` by 5;
-    taking a hit narrows the element by 4px and `boxSize.width` by 3. The
-    rectangle the collision test reads drifts away from the ship on screen, so
-    hits and catches stop matching what the player sees.
-  - From: Game Loop Correctness
-- [x] **Fresh Ship Width**: Play starts a new game on the last game's ship width and difficulty
-  - **Issue**: The `#start` handler resets `score`, `boxLeft`, `level`,
-    `lives` and the clock, but not the ship's width, nor `speed`, `limit` and
-    `limitBad`, which every level-up decrements. Clicking Play without Stop
-    first carried an 85px ship into a game whose panel read Level 1, 20 men
-    and 5 shields, and left the good-block interval at 270ms where a fresh
-    Extreme game is 300ms. Stop resets both, so the two buttons leave the
-    game in different states.
-  - **Goal**: Reset the ship width and the three tuning numbers in the
-    `#start` handler alongside the counters it already resets.
-  - From: UI/UX Override - 12-25-26 game loop verification
-- [x] Each Play click binds another `mousemove` handler to `#other`
-  - **Issue**: The handler is bound inside the `#start` click handler and
-    never unbound, so the count rises with every Play: one after one click,
-    seven after seven. Each copy sets the same offset, so nothing looks wrong
-    yet, but every mouse move runs the whole stack.
-  - **Goal**: Bind it once outside the `#start` handler, or call
-    `$('#other').off('mousemove')` before binding.
-  - From: UI/UX Override - 12-25-26 game loop verification
-- [x] A freshly loaded page plays harder than Extreme while showing Easy selected
-  - **Issue**: `#easy` is drawn green by `style/style.css` the moment the page
-    loads, but no difficulty handler has run, so the numbers in force are the
-    declarations at `Script/script.js:7-11`. Measured on a fresh page with
-    nothing clicked: good blocks every 300ms and bad blocks every 301ms, against
-    Easy's 450 and 500, Hard's 350 and 350, and Extreme's 300 and 351. So the
-    first game anyone plays runs at Extreme's good-block rate with a bad-block
-    rate faster than any of the three difficulties offers, while the panel says
-    Easy. Pre-existing: the declarations are untouched by the 12-26-26 change
-    and the pre-fix script behaves the same. No queued item covers it - `Keep
-    the chosen difficulty after Stop and game over` is about the two paths that
-    call `$('#easy').click()`, and this is the state before either has run.
-  - **Goal**: Make the state the page loads in one the game actually plays in.
-    Either declare `limit`, `limitBad` and `speed` as Easy's 450, 500 and 4000
-    so the green button and the numbers agree, or leave the declarations alone
-    and highlight no difficulty until one is clicked. Whichever is chosen has to
-    set `baseLimit`, `baseLimitBad` and `baseSpeed` with them, since those are
-    what Play reads from 12-26-26 on.
-  - From: UI/UX Override - 12-26-26 play reset verification
 - [x] Fresh Ship Width 1: Play now narrows the first game's ship below the width
       the page draws it at
   - **Issue**: `style/style.css:25` sets `#box { width: 25px }`, so a freshly
@@ -665,3 +580,80 @@ is in dated mode, so completing an item here applies no version update.
     numbers into one config object`, which already makes the case for one
     place to read these numbers from.
   - From: UI/UX Override - 12-28-26 scoreboard readouts verification
+- [x] Stop calling `checkPNG()` once per spawned block
+  - Each of the four spawn timers in the Play handler called it on every tick,
+    and the two the level-up branch recreates never did, so the six spawn setups
+    did not agree. With `usePNG` at 0 it returned on its first comparison, so
+    what it cost was the call itself; with `usePNG` on, every tick re-set five
+    background images across every matching element, from the `../Image/` paths
+    the 12-29-26 finding showed resolve one level above the page.
+  - Settled on 12-30-26 by removing `checkPNG()`, the `usePNG` flag and the
+    level-up branch's own `logo.png` line, so nothing in `Script/script.js`
+    sets artwork and there is no per-spawn call left to make.
+  - From: Asset Weight and Performance
+- [x] Set the artwork from CSS and leave it there
+  - `style/style.css` already set the ship's and each block's background image,
+    and `checkPNG()` re-set the same five from script when `usePNG` was on -
+    from paths written `../Image/...`, which an inline style resolves against
+    `index.html` at the repository root rather than against the stylesheet, so
+    with the flag on the artwork was removed rather than swapped.
+  - Settled on 12-30-26: the stylesheet is the one owner of every background
+    image the game draws, and the PNG alternative stays beside each SVG there
+    as a comment, which is the one place to switch it.
+  - From: Asset Weight and Performance
+- [x] A falling block under the cursor stops the ship from following the mouse
+  - **Issue**: Play binds the mousemove handler to `#other`, but a block is
+    cloned into `#inner` as a sibling of `#other` rather than a child of it, and
+    paints above it. While the cursor sits over a block, `#other` never receives
+    the event, so the ship holds its last position until the cursor clears the
+    block. Shown on 12-29-26 with a 40px block parked under the cursor at the
+    opening level on Easy: a move onto that point left the ship where it was,
+    and the same move with the block gone carried it there. It is not from the
+    12-29-26 work - the same probe behaves identically against `HEAD`, and it
+    needs no level-up to appear - but the decrement floors make it easier to
+    meet, since a frame at the floor values holds a median of 17 to 21 blocks
+    against the 9 to 16 of the opening level.
+  - **Goal**: Give `.newBlock`, `.badBlock`, `.lifeBlock` and `.noLifeBlock`
+    `pointer-events: none` in `style/style.css`, so a block cannot take a mouse
+    event the play area needs. Nothing reads a click or a hover on a block:
+    `collisionBox` runs on a 10ms timer and compares positions, never events.
+    Confirmed on 12-29-26 by applying that one rule at runtime - the ship
+    followed the cursor onto the parked block, and a block dropped on the ship
+    was still collected.
+  - From: UI/UX Override - 12-29-26 scoreboard opening values and decrement floors
+- [x] `usePNG` at 1 does not swap the artwork, it removes it
+  - **Issue**: Every image path the script sets is written `../Image/...` -
+    `Script/script.js:145` and `:330-334` - but a URL in an inline style
+    resolves against the document, not against the stylesheet, and the document
+    is `index.html` at the repository root. `../Image/` is therefore one level
+    above the page, where no such folder exists, while the same paths are
+    correct in `style/style.css` because that file does sit in `style/`.
+    `index.html:6` and `:15` show the document's own form, `Image/...`. So with
+    `usePNG` set to `1` at `:3`, `checkPNG()` runs on ready and replaces five
+    working backgrounds with five that do not load, and the elements fall back
+    to their `background-color`: `#box` and `.badBlock` are `transparent`
+    (`style/style.css`), so the spacecraft and every asteroid become invisible
+    from the first frame, and `.newBlock` becomes a plain `#add123` square. The
+    same branch also disagrees with itself - `:145` paints the ship with
+    `logo.png` where `checkPNG()` paints it with `SpaceShip.png` - and the two
+    spawn timers the level-up branch recreates (`:163-177`) omit the
+    `checkPNG()` call the Play handler's four make (`:265`, `:275`, `:285`,
+    `:295`), so from level 2 on a good or bad block is only reached by a later
+    `lifedropBox` or `nolifedropBox` tick, 10000ms and 5000ms apart, while a
+    block lives `speed` ms. Pre-existing and not from the 12-29-26 work:
+    `usePNG` ships at `0`, so `checkPNG()` returns on its first comparison and
+    nothing differs today. Found while reading the level-up branch the
+    decrement floors were added to. Two open items under **Asset Weight and
+    Performance** describe this code as working - `Stop calling checkPNG()
+    once per spawned block` says it "re-sets five background images across
+    every matching element", and `Set the artwork from CSS and leave it there`
+    says `checkPNG()` "overrides the same five from script when `usePNG` is
+    on" - and neither is true as written.
+  - **Goal**: Give the artwork one owner rather than correcting six paths and
+    adding a seventh call site. `Set the artwork from CSS and leave it there`
+    already proposes it; this is the correctness reason for doing it rather
+    than only a tidiness one. Whichever way it is settled, correct the two item
+    descriptions above, and leave the two spawn setups doing the same thing -
+    see `Pull the duplicated spawn setup into one function` under **Code
+    Structure and Maintainability**.
+  - From: UI/UX Override - 12-29-26 scoreboard opening values and decrement floors
