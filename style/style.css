@@ -291,6 +291,16 @@ img {
  top: -50px;
  border-radius: 1000000px;
 }
+/* A falling block is cloned into #inner as a sibling of #other, not a child of
+   it, and paints above it, so a cursor over a block would otherwise stop #other
+   receiving the mousemove that moves the ship. Nothing reads a click or a hover
+   on a block: collisionBox compares positions on a timer. */
+.newBlock,
+.badBlock,
+.lifeBlock,
+.noLifeBlock {
+ pointer-events: none;
+}
 .hidden {
  display: none;
 }

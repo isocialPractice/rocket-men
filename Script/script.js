@@ -1,6 +1,7 @@
 $(document).ready(function () {
- // CONFIG 
- var usePNG = 0; // e.g. use png not svg
+ //style/style.css owns every background image the game draws - the ship, the
+ //play area and the four block classes - and carries the PNG alternative beside
+ //each SVG as a comment. Nothing in this file sets artwork.
  //sets the variables
  var sec = 0;
  var min = 0;
@@ -142,7 +143,6 @@ $(document).ready(function () {
     lives++;
     boxLeft = 20;
     $('#box').css('width', boxWidth);
-    if (usePNG == 1) $("#box").css("background-image", "url('../Image/logo.png')");
     syncBoxSize();
     $('#level').html('Level<br/>' + level);
     $('#lives').html('Shields<br/>' + lives);
@@ -262,7 +262,6 @@ $(document).ready(function () {
     top: '-5px',
     left: Math.floor(Math.random() * 95) + "%"
    }).insertAfter($('.good'));
-   checkPNG(); // use pNG image not SVG
    fallBlock(new_block);
   }, limit);
   //inserts the bad bricks		
@@ -272,7 +271,6 @@ $(document).ready(function () {
     top: '-5px',
     left: Math.floor(Math.random() * 95) + "%"
    }).insertAfter($('.bad'));
-   checkPNG(); // use pNG image not SVG
    fallBlock(badBlock);
   }, limitBad);
   //inserts the lives blocks
@@ -282,7 +280,6 @@ $(document).ready(function () {
     top: '-5px',
     left: Math.floor(Math.random() * 95) + "%"
    }).insertAfter($('.ugly'));
-   checkPNG(); // use pNG image not SVG
    fallBlock(lifeBlock);
   }, limitUgly);
   //inserts the no lives blocks
@@ -292,7 +289,6 @@ $(document).ready(function () {
     top: '-5px',
     left: Math.floor(Math.random() * 95) + "%"
    }).insertAfter($('.ugliest'));
-   checkPNG(); // use pNG image not SVG
    fallBlock(noLifeBlock);
   }, limitUgliest);
  });
@@ -325,14 +321,4 @@ $(document).ready(function () {
   mouseoff = 13;
   $('#other').css('width', '100%');
  });
- function checkPNG() {
- if (usePNG == 1) {
-   $("#box").css("background-image", "url('../Image/SpaceShip.png')");
-   $(".newBlock").css("background-image", "url('../Image/SpaceManinaBubble.png')");
-   $(".badBlock").css("background-image", "url('../Image/Rock.png')");
-   $(".lifeBlock").css("background-image", "url('../Image/Mushroom.png')");
-   $(".noLifeBlock").css("background-image", "url('../Image/BadMushroom.png')");
-  }
- }
- checkPNG();
 });

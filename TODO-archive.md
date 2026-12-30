@@ -30,3 +30,50 @@ still be found by name.
     Play, with no Stop between, orphans the first set and the spawn rate
     doubles for as long as the page is open.
   - From: Game Loop Correctness
+
+## Archived 12-30-26
+
+- [x] Keep the collision rectangle the same width as the drawn ship
+  - Collecting a man widens the element by 10px and `boxSize.width` by 5;
+    taking a hit narrows the element by 4px and `boxSize.width` by 3. The
+    rectangle the collision test reads drifts away from the ship on screen, so
+    hits and catches stop matching what the player sees.
+  - From: Game Loop Correctness
+- [x] **Fresh Ship Width**: Play starts a new game on the last game's ship width and difficulty
+  - **Issue**: The `#start` handler resets `score`, `boxLeft`, `level`,
+    `lives` and the clock, but not the ship's width, nor `speed`, `limit` and
+    `limitBad`, which every level-up decrements. Clicking Play without Stop
+    first carried an 85px ship into a game whose panel read Level 1, 20 men
+    and 5 shields, and left the good-block interval at 270ms where a fresh
+    Extreme game is 300ms. Stop resets both, so the two buttons leave the
+    game in different states.
+  - **Goal**: Reset the ship width and the three tuning numbers in the
+    `#start` handler alongside the counters it already resets.
+  - From: UI/UX Override - 12-25-26 game loop verification
+- [x] Each Play click binds another `mousemove` handler to `#other`
+  - **Issue**: The handler is bound inside the `#start` click handler and
+    never unbound, so the count rises with every Play: one after one click,
+    seven after seven. Each copy sets the same offset, so nothing looks wrong
+    yet, but every mouse move runs the whole stack.
+  - **Goal**: Bind it once outside the `#start` handler, or call
+    `$('#other').off('mousemove')` before binding.
+  - From: UI/UX Override - 12-25-26 game loop verification
+- [x] A freshly loaded page plays harder than Extreme while showing Easy selected
+  - **Issue**: `#easy` is drawn green by `style/style.css` the moment the page
+    loads, but no difficulty handler has run, so the numbers in force are the
+    declarations at `Script/script.js:7-11`. Measured on a fresh page with
+    nothing clicked: good blocks every 300ms and bad blocks every 301ms, against
+    Easy's 450 and 500, Hard's 350 and 350, and Extreme's 300 and 351. So the
+    first game anyone plays runs at Extreme's good-block rate with a bad-block
+    rate faster than any of the three difficulties offers, while the panel says
+    Easy. Pre-existing: the declarations are untouched by the 12-26-26 change
+    and the pre-fix script behaves the same. No queued item covers it - `Keep
+    the chosen difficulty after Stop and game over` is about the two paths that
+    call `$('#easy').click()`, and this is the state before either has run.
+  - **Goal**: Make the state the page loads in one the game actually plays in.
+    Either declare `limit`, `limitBad` and `speed` as Easy's 450, 500 and 4000
+    so the green button and the numbers agree, or leave the declarations alone
+    and highlight no difficulty until one is clicked. Whichever is chosen has to
+    set `baseLimit`, `baseLimitBad` and `baseSpeed` with them, since those are
+    what Play reads from 12-26-26 on.
+  - From: UI/UX Override - 12-26-26 play reset verification

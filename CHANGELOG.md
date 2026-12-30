@@ -5,6 +5,41 @@
 All notable changes to Rocket Men are recorded here, newest first, keyed by the date
 the work was applied.
 
+## [12.30.2026]
+
+### Fixed
+
+- A falling block under the cursor no longer stops the ship from following the mouse.
+  Play binds the `mousemove` handler to `#other`, and a block is cloned into `#inner` as
+  a sibling of `#other` rather than a child of it, so it paints above the play area and
+  took the hit test for itself. While the cursor sat over a block, `#other` never
+  received the event and the ship held its last position until the cursor cleared it.
+  The four block classes now carry `pointer-events: none`, so a block cannot take a
+  mouse event the play area needs. Nothing reads a click or a hover on a block -
+  collision is a 10ms timer comparing positions, never an event - and a block dropped on
+  the ship is still collected. A driver that parks a 40px block of each kind under the
+  cursor fails against the previous commit, where the ship does not move at all, and
+  passes here, where it lands at the cursor.
+
+### Changed
+
+- The stylesheet is now the one owner of every background image the game draws. Every
+  image path the script set was written `../Image/...`, but a URL in an inline style
+  resolves against the document, and the document is `index.html` at the repository
+  root - one level above where the script put it. The same paths are correct in
+  `style/style.css`, which does sit in `style/`. So the `usePNG` flag, set to `1`,
+  replaced five working backgrounds with five that load nothing: `#box` and `.badBlock`
+  are `transparent`, so the spacecraft and every asteroid went invisible from the first
+  frame, and `.newBlock` fell back to a plain green square. The branch also disagreed
+  with itself, painting the ship `logo.png` on a level-up where `checkPNG()` painted it
+  `SpaceShip.png`, and the two spawn timers the level-up branch recreates never made the
+  call the Play handler's four made on every tick. Rather than correct six paths and add
+  two more call sites, the flag, the function, its five call sites and the level-up
+  branch's own paint are gone; the PNG alternative stays beside each SVG in
+  `style/style.css` as a comment, which is the one place to switch it. Nothing visible
+  changes today - the flag shipped at `0`, so the function returned on its first
+  comparison - and the six spawn setups now agree with each other.
+
 ## [12.29.2026]
 
 ### Fixed
