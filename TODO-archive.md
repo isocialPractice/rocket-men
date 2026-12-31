@@ -77,3 +77,24 @@ still be found by name.
     set `baseLimit`, `baseLimitBad` and `baseSpeed` with them, since those are
     what Play reads from 12-26-26 on.
   - From: UI/UX Override - 12-26-26 play reset verification
+
+## Archived 12-31-26
+
+- [x] Fresh Ship Width 1: Play now narrows the first game's ship below the width
+      the page draws it at
+  - **Issue**: `style/style.css:25` sets `#box { width: 25px }`, so a freshly
+    loaded page draws a 25px ship and `boxSize.width` reads 25. The reset added
+    to the Play handler on 12-26-26 writes `20px` (`Script/script.js:192`),
+    matching the level-up, game-over and Stop paths (`:117`, `:161`, `:293`).
+    The first step the on-page instructions give - load the page, click Play -
+    therefore takes the ship from 25px to 20px before a block has fallen: a fifth
+    off the catcher and off the collision rectangle `syncBoxSize()` copies from
+    it, with no catch, hit or level-up to account for it. The two widths have
+    disagreed since before 12-25-26; what is new is that Play used to leave the
+    width alone, so the first game of a session was the one game that escaped it.
+  - **Goal**: Settle which width a new game starts at and keep it in one place.
+    Either change `style/style.css:25` to `20px`, or change all four script
+    resets to `25px`. One named constant read by all four paths is the version
+    that cannot drift again, and it belongs with `Gather the tuning numbers into
+    one config object` under **Code Structure and Maintainability**.
+  - From: UI/UX Override - 12-25-26 game loop verification

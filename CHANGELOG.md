@@ -5,6 +5,19 @@
 All notable changes to Rocket Men are recorded here, newest first, keyed by the date
 the work was applied.
 
+## [12.31.2026]
+
+### Changed
+
+- The roadmap item that lists the ideas for new artwork no longer describes removed
+  code. Its summary of the existing set still said each image was "an SVG with a PNG
+  beside it that `checkPNG()` swaps in when `usePNG` is set", and the 12-30-26 entry
+  above removed that flag, that function and all five of its call sites. It now says
+  what the repository does: the five images the game draws on moving elements are SVGs
+  set in `style/style.css`, each with its PNG alternative commented out beside it. The
+  item is a list to write a documentation page from, so the stale clause would have
+  been published naming a function the game does not have.
+
 ## [12.30.2026]
 
 ### Fixed
