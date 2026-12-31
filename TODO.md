@@ -50,29 +50,6 @@ for instead.
     **Responsive Layout and UI/UX**, which now carries the reachability test.
   - From: UI/UX Override - 12-25-26 game loop verification
 
-### Code Review Override - 12-30-26 stale artwork description
-
-#### Found Issues
-
-- [ ] An open item still describes `checkPNG()` and `usePNG` as live code
-  - **Issue**: The `asset-ideas` item under **User Feedback** describes each
-    image as "an SVG with a PNG beside it that `checkPNG()` swaps in when
-    `usePNG` is set". The 12-30-26 work removed the flag, the function and all
-    five of its call sites, so nothing in `Script/script.js` sets artwork and
-    neither name exists in the repository. That item's **Goal** is to write
-    `docs/asset-ideas.md`, so a run working it from this description would
-    publish a docs page naming a function the code does not have. The 12-29-26
-    finding did ask for the stale descriptions to be corrected, but it named
-    only the two **Asset Weight and Performance** items, which this run
-    corrected as it completed them; this third one was not named and was missed.
-  - **Goal**: Replace that clause with what the stylesheet now does - each image
-    is an SVG in `style/style.css` with the PNG alternative beside it as a
-    comment, which is the one place to switch it. Change nothing else about the
-    item: the `asset-ideas` term, its place under **User Feedback** and its
-    **Goal** and **Done when** lines stay exactly as they are, since
-    `.user-feedback/marked.md` lists the item by that term.
-  - From: Code Review Override - 12-30-26 stale artwork description
-
 ## Page Load and Dependencies
 
 Covers the document head, the scripts the page pulls in, and the metadata a
@@ -391,9 +368,11 @@ is in dated mode, so completing an item here applies no version update.
   - **Issue**: Every image the game draws is in `Image/`, and the set has not
     grown since the code was derived: one ship, one spaceman, one rock, one
     mushroom, one bad mushroom, one play-area background, a logo and a favicon,
-    each an SVG with a PNG beside it that `checkPNG()` swaps in when `usePNG` is
-    set. There is one background for the whole game and one sprite per block
-    type, so nothing in the repository proposes what a second set would hold.
+    the five drawn on the ship and the falling blocks being SVGs set in
+    `style/style.css`, each with its PNG alternative commented out beside it,
+    which is the one place to switch it. There is one background for the whole
+    game and one sprite per block type, so nothing in the repository proposes
+    what a second set would hold.
   - **Goal**: Write 13 asset ideas to `docs/asset-ideas.md`, each naming what it
     is, which element it would be drawn on (`#box`, `.newBlock`, `.badBlock`,
     `.lifeBlock`, `.noLifeBlock`, `#other` or `#frame`), the size and format it
@@ -440,26 +419,8 @@ is in dated mode, so completing an item here applies no version update.
 
 ## Complete
 
-> 8 earlier items in `TODO-archive.md`, newest last.
+> 9 earlier items in `TODO-archive.md`, newest last.
 
-- [x] Fresh Ship Width 1: Play now narrows the first game's ship below the width
-      the page draws it at
-  - **Issue**: `style/style.css:25` sets `#box { width: 25px }`, so a freshly
-    loaded page draws a 25px ship and `boxSize.width` reads 25. The reset added
-    to the Play handler on 12-26-26 writes `20px` (`Script/script.js:192`),
-    matching the level-up, game-over and Stop paths (`:117`, `:161`, `:293`).
-    The first step the on-page instructions give - load the page, click Play -
-    therefore takes the ship from 25px to 20px before a block has fallen: a fifth
-    off the catcher and off the collision rectangle `syncBoxSize()` copies from
-    it, with no catch, hit or level-up to account for it. The two widths have
-    disagreed since before 12-25-26; what is new is that Play used to leave the
-    width alone, so the first game of a session was the one game that escaped it.
-  - **Goal**: Settle which width a new game starts at and keep it in one place.
-    Either change `style/style.css:25` to `20px`, or change all four script
-    resets to `25px`. One named constant read by all four paths is the version
-    that cannot drift again, and it belongs with `Gather the tuning numbers into
-    one config object` under **Code Structure and Maintainability**.
-  - From: UI/UX Override - 12-25-26 game loop verification
 - [x] A level-up leaves the Men Left readout reading 0
   - **Issue**: The level-up branch in `testCollision` in `Script/script.js` puts
     `boxLeft` back to 20 and then refreshes `#level` and `#lives`, but never
@@ -680,3 +641,21 @@ is in dated mode, so completing an item here applies no version update.
     see `Pull the duplicated spawn setup into one function` under **Code
     Structure and Maintainability**.
   - From: UI/UX Override - 12-29-26 scoreboard opening values and decrement floors
+- [x] An open item still describes `checkPNG()` and `usePNG` as live code
+  - **Issue**: The `asset-ideas` item under **User Feedback** describes each
+    image as "an SVG with a PNG beside it that `checkPNG()` swaps in when
+    `usePNG` is set". The 12-30-26 work removed the flag, the function and all
+    five of its call sites, so nothing in `Script/script.js` sets artwork and
+    neither name exists in the repository. That item's **Goal** is to write
+    `docs/asset-ideas.md`, so a run working it from this description would
+    publish a docs page naming a function the code does not have. The 12-29-26
+    finding did ask for the stale descriptions to be corrected, but it named
+    only the two **Asset Weight and Performance** items, which this run
+    corrected as it completed them; this third one was not named and was missed.
+  - **Goal**: Replace that clause with what the stylesheet now does - each image
+    is an SVG in `style/style.css` with the PNG alternative beside it as a
+    comment, which is the one place to switch it. Change nothing else about the
+    item: the `asset-ideas` term, its place under **User Feedback** and its
+    **Goal** and **Done when** lines stay exactly as they are, since
+    `.user-feedback/marked.md` lists the item by that term.
+  - From: Code Review Override - 12-30-26 stale artwork description
