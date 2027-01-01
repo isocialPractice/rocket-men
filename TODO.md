@@ -12,67 +12,15 @@ for instead.
 
 ## Current
 
-- [ ] Stop the collision timer on Stop and on game over
-  - `collisionBox` starts when the page loads and runs every 10ms for the life
-    of the tab. The Stop handler clears the four spawn timers and the clock,
-    and leaves this one running.
-  - From: Game Loop Correctness
-- [ ] Floor the ship width so repeated hits cannot shrink it away
-  - Nothing stops `width` going to zero or below after enough asteroid hits.
-  - From: Game Loop Correctness
-- [ ] Hold the ship inside the play area
-  - The mousemove handler sets the ship's offset straight from `event.pageX`,
-    so the cursor carries it past either edge of the frame.
-  - From: Game Loop Correctness
-- [ ] Reset `mouseoff` and the shield count together
-  - `mouseoff` shifts by one on every catch and every hit to keep the widening
-    ship under the cursor. The value 13 is written out in five places - the
-    declaration, and the level-up, game-over, Stop and Play paths - and nothing
-    ties it to the width arithmetic it compensates for, so the two are held in
-    step by hand.
-  - From: Game Loop Correctness
-- [ ] Keep the chosen difficulty after Stop and game over
-  - Both paths call `$('#easy').click()`, so a player who picked Extreme is
-    returned to Easy without asking.
-  - From: Game Loop Correctness
-- [ ] **User todo**: Confirm on a real phone whether the page pans sideways to
-      the controls
-  - At 390px the scoreboard and all five controls sit at x 540..780, and the
-    400px of horizontal overflow they sit in is on `documentElement`
-    (`scrollWidth` 790) rather than on `body` (390), because `.game` is
-    `position: absolute` and out of flow. On 12-25-26 WebKit, Firefox and
-    un-emulated Chromium all panned to the controls; Chromium's mobile
-    emulation would not pan by any means tried, which would leave Play
-    unreachable there. No real device can be reached from this machine, so a
-    phone in hand is the only thing that settles it.
-  - Either answer leaves the fix the same, so nothing waits on this: see
-    `Bring the scoreboard panel on screen at narrow widths` under
-    **Responsive Layout and UI/UX**, which now carries the reachability test.
-  - From: UI/UX Override - 12-25-26 game loop verification
-
-## Page Load and Dependencies
-
-Covers the document head, the scripts the page pulls in, and the metadata a
-browser needs before anything is drawn. The aim is a page that loads over HTTPS
-with nothing blocked and one copy of jQuery.
-
-- [ ] Name the bundled jQuery for the version it holds
-  - `Script/jquery-latest.js` is jQuery 1.11.1 from 2014. The filename says
-    otherwise, so a reader has to open the file to find out.
 - [ ] Decide whether to update jQuery or drop it for plain DOM calls
   - The script uses jQuery for selection, `animate`, `clone` and `offset`.
     Record the decision and the reason wherever it lands, since this is the
     choice that most shapes every other script item.
-- [ ] Add a `<noscript>` message so the page explains itself when scripts are off
-  - Today the page renders its heading, the play-area artwork with the ship
-    parked at the bottom, and inert controls, with nothing saying why.
-
-## Game Loop Correctness
-
-Covers the rules the game plays by, and the places where the state the script
-keeps and the state the player sees have come apart. These are the items that
-decide whether a game can be finished, restarted and scored correctly.
-
+  - From: Page Load and Dependencies
+- [ ] Name the bundled jQuery for the version it holds
+  - `Script/jquery-latest.js` is jQuery 1.11.1 from 2014. The filename says
+    otherwise, so a reader has to open the file to find out.
+  - From: Page Load and Dependencies
 - [ ] Settle what a mid-game difficulty change does
   - Clicking Easy, Hard or Extreme during a game rewrites `speed`, `limit` and
     `limitBad`, but the running timers keep the interval they were created
@@ -81,6 +29,7 @@ decide whether a game can be finished, restarted and scored correctly.
   - Since 12-26-26 the change does reach the *next* game: the three handlers
     also write `baseSpeed`, `baseLimit` and `baseLimitBad`, which Play reads.
     What is unsettled is only what it should do to the game already running.
+  - From: Game Loop Correctness
 - [ ] Decide whether to pin the 12-25-26 game loop fixes with a test
   - Five of them are script-side and nothing in the repository would catch
     them coming back. A test would assert that the Shields readout never
@@ -149,6 +98,112 @@ decide whether a game can be finished, restarted and scored correctly.
     the previous commit is what shows the path was broken - 34 requests for
     `/Image/*.png` one level above the page, every one a 404, and the ship left
     pointing at an image that never loads. Not committed, for the same reason.
+  - The five fixes of 01-01-27 join them too: that the collision loop runs only
+    between Play and a Stop or a game over, that an asteroid cannot shrink the ship
+    below 4px, that the cursor cannot carry the ship out of the frame, that the
+    cursor stays on the ship's centre as the ship widens, and that Stop and game
+    over leave the chosen difficulty chosen and in force for the next game. All
+    five come from a throwaway Playwright driver of thirteen checks - blocks
+    planted on the ship at four points in a game's life, the width read after ten
+    mushrooms and twenty asteroids, the ship's centre against the cursor at 20px
+    and at 60px, the ship's edges against the frame's with the cursor driven past
+    them, the difficulty buttons' computed colour after Stop and after game over,
+    and the spawn gap of the game after a Stop measured from a MutationObserver
+    over 2.6s. It passes thirteen of thirteen against the fixed files, three runs
+    running, and two of thirteen against the same files at the previous commit,
+    where a block planted before any Play is collected, twenty asteroids leave the
+    ship at 0px, the cursor carries it 15px past the left edge and 41px past the
+    right, and a Stop puts Extreme back to Easy's 450ms. Not committed, for the
+    same reason.
+  - The UI/UX run of the same day widened that to twenty-eight checks over the
+    same five fixes, and it is the stronger case for pinning them: twenty-seven
+    pass against the fixed files, three runs running, and six against the same
+    files at the previous commit. The twenty-eighth fails against both and is the
+    `Edge Clamp 1` override above - a catch draws the ship past the frame's right
+    edge until the cursor moves again - which is the one behaviour here that a
+    regression would have to keep watching rather than simply record as fixed. The
+    checks that earn their place are the ones a person cannot do by eye: the ship's
+    edges read against the frame's on every step of a sweep that runs 90px past
+    both sides, the cursor-to-centre offset read at three widths, the width read
+    after each of twenty asteroid hits, the spawn gap after a Stop and after a game
+    over measured from a MutationObserver over 2.6s, and a block planted on the
+    ship at five points in a game's life to say whether the collision loop is
+    running. Not committed, for the same reason.
+
+  - From: Game Loop Correctness
+- [ ] Add a `<noscript>` message so the page explains itself when scripts are off
+  - Today the page renders its heading, the play-area artwork with the ship
+    parked at the bottom, and inert controls, with nothing saying why.
+  - From: Page Load and Dependencies
+- [ ] **User todo**: Confirm on a real phone whether the page pans sideways to
+      the controls
+  - At 390px the scoreboard and all five controls sit at x 540..780, and the
+    400px of horizontal overflow they sit in is on `documentElement`
+    (`scrollWidth` 790) rather than on `body` (390), because `.game` is
+    `position: absolute` and out of flow. On 12-25-26 WebKit, Firefox and
+    un-emulated Chromium all panned to the controls; Chromium's mobile
+    emulation would not pan by any means tried, which would leave Play
+    unreachable there. No real device can be reached from this machine, so a
+    phone in hand is the only thing that settles it.
+  - Either answer leaves the fix the same, so nothing waits on this: see
+    `Bring the scoreboard panel on screen at narrow widths` under
+    **Responsive Layout and UI/UX**, which now carries the reachability test.
+  - From: UI/UX Override - 12-25-26 game loop verification
+
+### UI/UX Override - 01-01-27 game loop verification
+
+#### Resolve Issues
+
+- [ ] Edge Clamp 1: A catch draws the ship past the frame's right edge and leaves
+      it there until the cursor moves again
+  - **Issue**: The clamp runs inside the `mousemove` handler and nowhere else, so
+    it holds the ship only against the width the last move clamped for. A catch
+    adds 10px to the ship's right without repositioning it, so the ship is drawn
+    outside `#other` until the next move. Seen in Chromium over HTTP with the
+    cursor held at the frame's right edge: a 70px ship flush at x 535 caught one
+    space man and was left 80px wide ending at x 545, ten pixels of it drawn on
+    the white gap between the play area and the scoreboard. Four catches with the
+    cursor parked outside that edge took it to 40px over. It is not only a planted
+    block: over 90 seconds of ordinary sweeping with a pause at each edge, eight
+    games on Easy and no planted blocks at all, the ship was drawn past the frame
+    on 66 of 5519 animation frames - 1.2% of the time, about 1.1 seconds in total
+    - with a worst overhang of 10px. Any move inside the frame corrects it
+    exactly. The left edge is never breached, since growth only extends the ship
+    rightwards, and an asteroid hit only ever pulls it back inside.
+  - The same gap moves the cursor off the ship's centre. With the cursor held
+    still, each catch put the centre 5px further to its right - measured at 5, 10
+    and 15px over three catches - and each hit 2px back, until the next move put
+    it on centre again to within 0.00px. That is far better than the 13px the
+    hand-kept `mouseoff` left at 60px, so it is this item's residue rather than a
+    second defect.
+  - **Goal**: Give the ship's placement one owner and call it on a width change as
+    well as on a move. Keep the last `event.pageX` the handler saw, lift the three
+    clamp lines out of the handler into a small function taking that x, and call
+    it from `syncBoxSize()`, which already runs after every width change - the
+    catch, the hit, and the four resets. One call site closes the overhang and the
+    off-centre drift together, since both come from the ship being placed only
+    when the cursor moves.
+  - From: Game Loop Correctness
+
+## Page Load and Dependencies
+
+Covers the document head, the scripts the page pulls in, and the metadata a
+browser needs before anything is drawn. The aim is a page that loads over HTTPS
+with nothing blocked and one copy of jQuery. All three of its items were queued
+into `## Current` on 01-01-27: the jQuery decision, the filename that does not say
+which version it holds, and the `<noscript>` message. Nothing is left here until
+one of them sends something back.
+
+## Game Loop Correctness
+
+Covers the rules the game plays by, and the places where the state the script
+keeps and the state the player sees have come apart. These are the items that
+decide whether a game can be finished, restarted and scored correctly. Thirteen of
+its items are finished and archived, the last five of them on 01-01-27, and the two
+that were left - what a mid-game difficulty change should do to the running game,
+and whether this project takes a test runner to pin the fixes with - were queued
+into `## Current` the same day. Nothing is left here until one of them sends
+something back.
 
 ## Input and Controls
 
@@ -253,11 +308,6 @@ is download weight.
 Covers the shape of `Script/script.js`: what it declares, what it repeats, and
 how much has to be read to make a change safely. Behaviour stays as it is.
 
-- [ ] Declare the interval handles instead of leaking them onto `window`
-  - The 12-25-26 run declared `dropBox`, `baddropBox`, `lifedropBox`,
-    `nolifedropBox` and `myCounter` so that clearing one before the first game
-    cannot throw. `collisionBox` is the sixth and is still assigned without
-    `var`, so it is the one handle left that becomes a global.
 - [ ] Pull the duplicated spawn setup into one function
   - The level-up branch inside `testCollision` carries its own copy of
     `fallBlock` and of the good and bad spawn timers, which the Play handler
@@ -270,9 +320,11 @@ how much has to be read to make a change safely. Behaviour stays as it is.
   - Each of the three handlers sets six colours by hand across all three
     buttons, which is the same nine lines written three times.
 - [ ] Gather the tuning numbers into one config object
-  - `limit`, `limitBad`, `limitUgly`, `limitUgliest`, `speed`, `lives`,
-    `boxLeft` and `mouseoff` are declared together and then adjusted from five
-    places, with the per-difficulty values written inline in each handler.
+  - `limit`, `limitBad`, `limitUgly`, `limitUgliest`, `speed`, `lives` and
+    `boxLeft` are declared together and then adjusted from five places, with the
+    per-difficulty values written inline in each handler. `mouseoff` was one of
+    them until 01-01-27, when the mousemove handler started reading half the ship's
+    own width instead.
     `baseSpeed`, `baseLimit` and `baseLimitBad` were added on 12-26-26 to hold
     the values a new game starts from, so each of those three numbers now lives
     in two variables that have to be assigned together. `boxWidth` joined them on
@@ -283,10 +335,12 @@ how much has to be read to make a change safely. Behaviour stays as it is.
     the floors the level-up decrements stop at, so `speed`, `limit` and
     `limitBad` each now live in three variables - the current value, the base a
     new game returns to, and the floor - which have to be read together to know
-    what the game plays at.
+    what the game plays at. `minBoxWidth` joined them on 01-01-27 as the floor an
+    asteroid hit leaves the ship at, so `boxWidth` is now a pair as well.
 - [ ] Put the script under `'use strict'`
   - Worth doing after the globals above are declared, since strict mode is what
-    stops the next one being added.
+    stops the next one being added. They are, as of 01-01-27, so nothing blocks
+    this now: the file already parses clean under strict mode.
 
 ## Accessibility
 
@@ -419,162 +473,8 @@ is in dated mode, so completing an item here applies no version update.
 
 ## Complete
 
-> 9 earlier items in `TODO-archive.md`, newest last.
+> 15 earlier items in `TODO-archive.md`, newest last.
 
-- [x] A level-up leaves the Men Left readout reading 0
-  - **Issue**: The level-up branch in `testCollision` in `Script/script.js` puts
-    `boxLeft` back to 20 and then refreshes `#level` and `#lives`, but never
-    `#boxLeft`. From the moment a level is won the panel therefore reads
-    `Men Left 0` while 20 men are in fact required, and stays wrong until the next
-    catch, when it jumps straight to 19 and skips 20 altogether. Seen on all three
-    level-ups driven from the browser on 12-27-26, two on Easy and one on Extreme:
-    at the moment `#level` changed all three read `Level2` and `Men Left0`, with
-    the shields at 6, 6 and 2. The 12-26-26 run recorded the same `men 0` at
-    Level 2 and `men 16` four catches later without reading it as a defect.
-    Pre-existing and untouched by this change, and no queued item covers it -
-    `four-new-levels` under **User Feedback** describes the same branch, but is
-    about what a level should be rather than about what the panel says.
-  - **Goal**: Write the readout in the level-up branch beside the `#level` and
-    `#lives` lines it already writes, the same way the Play handler does, so the
-    panel follows the counter it is drawn from.
-  - From: UI/UX Override - 12-27-26 fresh page defaults verification
-- [x] Settle whether Easy is the difficulty a fresh page should start on
-  - **Issue**: The 12-27-26 change made a fresh page play what its green Easy
-    button has always claimed, and that part is now true. What it did not settle
-    is whether Easy is the difficulty a first-time player should land on, which
-    the override left open and no roadmap section covers. Measured in the browser
-    on 12-27-26: a fresh page spawns a space man every 450ms and an asteroid every
-    500ms and takes 4000ms to drop them, the gentlest of the three settings. An
-    automated catcher took 15.8s and four of five shields to finish level 1 on
-    Easy, against 10.5s and one shield on Extreme, and a Hard run ended in game
-    over at 10.9s, so the default is not trivially survivable. Whether it *feels*
-    too easy is a judgement about pace that no check can make from the DOM, and
-    nobody is watching this run, so it is recorded here rather than asked.
-  - **Also measured**, and bearing on the same question: Hard and Extreme drop
-    asteroids at the identical 350ms and differ only in the good-block rate, 350
-    against 300, and the fall time, 3500 against 3000. So Extreme hands a player
-    more men to catch at the same threat rate than Hard does, which is worth
-    settling alongside what the fresh page starts on.
-  - **Decide first**: Which of three the fresh page takes. Leaving Easy as the
-    default is the smallest change and keeps the green button honest. Highlighting
-    no difficulty until one is clicked makes the first Play a deliberate choice,
-    and needs a rule for what Play does before one is picked. Starting on Hard
-    puts the default in the middle of the range and makes the green button move.
-  - **Goal**: Apply whichever is chosen in `Script/script.js` and, if the
-    highlight moves, in `style/style.css`, keeping `limit`, `limitBad` and
-    `speed` in step with `baseLimit`, `baseLimitBad` and `baseSpeed`, which Play
-    reads.
-  - **Decided 12.28.2026**: Easy stays the difficulty a fresh page starts on, which
-    is the smallest of the three and keeps the green button honest. It is the
-    conventional landing place for a first-time player, and the measurements in this
-    item show it is not trivially survivable: an automated catcher spent four of five
-    shields finishing level 1 on it. So `limit`, `limitBad` and `speed` keep Easy's
-    450, 500 and 4000 and no highlight moves, leaving `Script/script.js` and
-    `style/style.css` as they stand on that half. The second half, measured in the
-    same item, did need a change: Hard and Extreme dropped asteroids at the identical
-    350ms, so Extreme handed a player more men at the same threat rate. Extreme's
-    `limitBad` and `baseLimitBad` are now 300, so the asteroid rate reads 500, 350,
-    300 across the three settings and rises with the one the player picked. Reverse
-    either half by editing the two handlers; nothing else reads these numbers.
-  - From: UI/UX Override - 12-27-26 fresh page defaults verification
-- [x] Four of the five scoreboard readouts start out disagreeing with the
-      variables in force
-  - **Issue**: `index.html` hard-codes the scoreboard's opening values at `:40`
-    and `:44-46` as `Score 0`, `Men Left 0`, `Level 0` and `Shields 0`, while
-    `Script/script.js:14-17` declares `score = 0`, `boxLeft = 20`, `level = 1` and
-    `lives = 5`. Only `Score` agrees. A freshly loaded page therefore reports no
-    men required, no level and no shields, and `Level 0` names a level the game
-    has no code for: the declaration is 1, the Play reset is 1, and nothing ever
-    sets 0. The clock is the one readout the page does write at load - the ready
-    handler fills `#bottom` at `Script/script.js:81` - so the markup is already
-    half-trusted and half-overwritten. Not an error: the Play handler writes all
-    four readouts at `:204-208` before a block can spawn, so no game is ever
-    played from a wrong panel, and the disagreement is confined to the state
-    before the first Play. Pre-existing and untouched by this change. It is the
-    half of "make the state the page loads in one the game actually plays in"
-    that the 12-27-26 change did not reach: the rates a fresh page plays at now
-    match its green Easy button, while the numbers printed beside them still do
-    not match the variables they are drawn from. No queued item covers it - `A
-    level-up leaves the Men Left readout reading 0` above is the same readout on
-    the level-up path, not the markup the page loads with.
-  - **Goal**: Write all five readouts from their variables in the ready handler,
-    beside the `#bottom` line at `Script/script.js:81` that already does it, so
-    the panel is drawn from the declarations rather than restating them. Editing
-    the four numbers in `index.html` to match is the smaller change and leaves
-    the two copies free to drift again.
-  - From: UI/UX Override - 12-27-26 fresh page defaults verification
-- [x] The panel paints the old markup zeros before the ready handler redraws it
-  - **Issue**: `index.html` still carries the scoreboard's opening values as
-    markup - `Score 0` at `:40`, `Men Left 0`, `Level 0` and `Shields 0` at
-    `:44-46`, and the clock's `00` at `:38` - while `Script/script.js:83-89`
-    now draws all five from the variables when the document is ready. The two
-    are a frame apart and the first paint does not always arrive second. In
-    three samples of 12 loads at 1280px from a local server, a
-    `requestAnimationFrame` callback installed before any page script found
-    `Men Left 0 / Level 0 / Shields 0` still standing on 3, then 4, then 2 of
-    the 12 - roughly a quarter of loads - with the first painted frame
-    arriving about 12ms ahead of the handler on those, and the handler winning
-    by about 2.6ms on the rest. Served in eight chunks, which is what a slow
-    connection does to the same document, the zeros held 30 of the 56 painted
-    frames the panel appeared in, about 500ms, and a CDP screencast of that
-    load shows them on screen before the handler replaces them. Slowing the
-    main thread 20x does not reproduce it: the whole parse slows and the
-    handler still lands first, so it is the parser yielding part way through
-    the body that opens the window, not CPU load. The clock readout also
-    halves in height as the handler lands, 55px to 28px, because the markup's
-    `<br>00` is a blank line and then the number while the handler's `0 0` is
-    one line; the other four readouts keep their size and place. Not a
-    regression - before this change the zeros never went away at all, which is
-    the defect that was fixed - but the residue of drawing the panel in the
-    handler while leaving the old numbers in the markup, which is the trade
-    the completed item named and took deliberately.
-  - **Goal**: Put the four numbers in `index.html` in step with the
-    declarations at `Script/script.js:14-17` - `Score 0`, `Men Left 20`,
-    `Level 1`, `Shields 5` - and the clock markup in step with `:83`, so the
-    first paint is already right whichever side of the race wins. The ready
-    handler keeps its writes and stays the one source the panel is drawn from;
-    the markup only has to stop contradicting it before the handler runs.
-  - From: UI/UX Override - 12-28-26 scoreboard readouts verification
-- [x] Nothing floors the per-level decrements, so a long game takes the
-      tuning numbers to zero
-  - **Issue**: The level-up branch takes 100ms off `speed` and 10ms off
-    `limit` and `limitBad` every time 20 men are collected
-    (`Script/script.js:125-127`), and nothing bounds the three below. From
-    Extreme's 3000, 300 and 300 all three reach 0 on the thirtieth level-up,
-    so from level 31 on a block no longer falls: `fallBlock` animates over
-    0ms, and the bundled jQuery 1.11.1 runs every tween at 100% on the first
-    tick (`Script/jquery-latest.js:7297-7300`), so the clone appears at the
-    top of the frame and its complete callback removes it in the same tick.
-    The two spawn timers are restarted in the same branch with an interval of
-    0, which the HTML spec clamps to 4ms once a timer is nested, about 250
-    clones a second each for the 10ms collision loop to walk. Hard reaches the
-    same state at level 36 and Easy at level 41, `speed` first, and the
-    level-up after that takes all three negative. Pre-existing, and this turn
-    did not move the level it bites at: Extreme's `speed` and `limit` already
-    reached 0 on the thirtieth level-up, so bringing its asteroid rate to 300
-    only moved `limitBad` onto the same level-up rather than five later.
-    Noticed while reviewing that change. No queued item covers it - `Gather
-    the tuning numbers into one config object` under **Code Structure and
-    Maintainability** is about where these numbers live, not about bounding
-    them.
-  - **Goal**: Floor the three decrements in the level-up branch that applies
-    them, at values the game still plays at, so a long game keeps falling
-    blocks rather than flattening into instant ones, and settle what a level
-    past the floor raises instead. The floors belong with `Gather the tuning
-    numbers into one config object`, which already makes the case for one
-    place to read these numbers from.
-  - From: UI/UX Override - 12-28-26 scoreboard readouts verification
-- [x] Stop calling `checkPNG()` once per spawned block
-  - Each of the four spawn timers in the Play handler called it on every tick,
-    and the two the level-up branch recreates never did, so the six spawn setups
-    did not agree. With `usePNG` at 0 it returned on its first comparison, so
-    what it cost was the call itself; with `usePNG` on, every tick re-set five
-    background images across every matching element, from the `../Image/` paths
-    the 12-29-26 finding showed resolve one level above the page.
-  - Settled on 12-30-26 by removing `checkPNG()`, the `usePNG` flag and the
-    level-up branch's own `logo.png` line, so nothing in `Script/script.js`
-    sets artwork and there is no per-spawn call left to make.
-  - From: Asset Weight and Performance
 - [x] Set the artwork from CSS and leave it there
   - `style/style.css` already set the ship's and each block's background image,
     and `checkPNG()` re-set the same five from script when `usePNG` was on -
@@ -659,3 +559,37 @@ is in dated mode, so completing an item here applies no version update.
     **Goal** and **Done when** lines stay exactly as they are, since
     `.user-feedback/marked.md` lists the item by that term.
   - From: Code Review Override - 12-30-26 stale artwork description
+- [x] Stop the collision timer on Stop and on game over
+  - `collisionBox` starts when the page loads and runs every 10ms for the life
+    of the tab. The Stop handler clears the four spawn timers and the clock,
+    and leaves this one running.
+  - From: Game Loop Correctness
+- [x] Floor the ship width so repeated hits cannot shrink it away
+  - Nothing stops `width` going to zero or below after enough asteroid hits.
+  - From: Game Loop Correctness
+- [x] **Edge Clamp**: Hold the ship inside the play area
+  - The mousemove handler sets the ship's offset straight from `event.pageX`,
+    so the cursor carries it past either edge of the frame.
+  - From: Game Loop Correctness
+- [x] Reset `mouseoff` and the shield count together
+  - `mouseoff` shifts by one on every catch and every hit to keep the widening
+    ship under the cursor. The value 13 is written out in five places - the
+    declaration, and the level-up, game-over, Stop and Play paths - and nothing
+    ties it to the width arithmetic it compensates for, so the two are held in
+    step by hand.
+  - From: Game Loop Correctness
+- [x] Keep the chosen difficulty after Stop and game over
+  - Both paths call `$('#easy').click()`, so a player who picked Extreme is
+    returned to Easy without asking.
+  - From: Game Loop Correctness
+- [x] Declare the interval handles instead of leaking them onto `window`
+  - The 12-25-26 run declared `dropBox`, `baddropBox`, `lifedropBox`,
+    `nolifedropBox` and `myCounter` so that clearing one before the first game
+    cannot throw. `collisionBox` was the sixth and the one handle left that
+    became a global.
+  - Finished on 01-01-27 by `Stop the collision timer on Stop and on game over`,
+    which had to hold that handle to clear it: it is declared with the other five
+    and assigned by the Play handler. No assignment in the script reaches an
+    undeclared name now, and the file parses clean under `'use strict'`, which is
+    what the item was asking for.
+  - From: Code Structure and Maintainability
