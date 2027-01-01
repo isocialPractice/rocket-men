@@ -5,6 +5,64 @@
 All notable changes to Rocket Men are recorded here, newest first, keyed by the date
 the work was applied.
 
+## [01.01.2027]
+
+### Fixed
+
+- The collision loop now runs only while a game is running. `collisionBox` was created
+  when the page loaded and compared the ship against every `.col` element every 10ms for
+  the life of the tab, and neither Stop nor game over cleared it, though both clear the
+  four spawn timers and the clock. On a freshly loaded page, and after Stop or game over,
+  a block that reached the ship was still collected: the score, the shields and the ship's
+  width all moved in a game nobody had started. Play now starts the loop and Stop and game
+  over clear it, alongside the timers they already cleared. The handle is declared with
+  the other five rather than leaking to the global scope, and the loop body is a named
+  `checkCollisions` that Play schedules.
+- An asteroid can no longer shrink the ship away. Each hit took 4px off `#box` with
+  nothing stopping it, so five hits from the opening 20px reached 0 - reachable in any
+  game where mushrooms keep the shield count up - and left a ship the browser drew at no
+  width, which a player can neither see nor aim. The width stopped there rather than
+  going negative, and a 0px ship still collided over the falling block's own width, so
+  what was lost was the ship, not the game. A hit now floors the width at `minBoxWidth`,
+  4px, one hit's worth, so the ship stays drawn at an edge the player can aim from.
+- The cursor can no longer carry the ship out of the play area. The `mousemove` handler
+  set the ship's offset straight from `event.pageX`, so the ship followed the cursor past
+  either edge of the frame and sat outside it on the white page. The handler now holds the
+  ship between the left edge of `#other` and its right edge less the ship's own width.
+- Stop and game over keep the difficulty the player chose. Both called `$('#easy').click()`,
+  which painted Easy green and rewrote `baseSpeed`, `baseLimit` and `baseLimitBad` with
+  Easy's numbers, so a player who picked Extreme was returned to Easy without asking and
+  the next game was slower than the green button beside it claimed. Neither path touches
+  the difficulty now: the three handlers are the only things that paint those buttons, and
+  Play already restores the tuning numbers from the three base values, which no level-up
+  writes to.
+
+### Changed
+
+- The ship is centred on the cursor from its own width rather than from a hand-kept
+  offset. `mouseoff` opened at 13, shifted by one on every catch and every hit, and was
+  written back to 13 in five separate places - the declaration and the level-up, game
+  over, Stop and Play paths - with nothing tying any of it to the 10px a catch adds to the
+  ship or the 4px a hit takes off, so the cursor drifted off the ship as a game went on.
+  The handler now takes half the collision rectangle's own width, which `syncBoxSize`
+  already holds in step with the drawn ship, and the variable and all five resets are
+  gone.
+
+### Verified
+
+- All five were asserted from a throwaway Playwright driver of thirteen checks: a block
+  planted on the ship before any Play, after Stop and after game over is not collected
+  while one planted during a game is, ten mushrooms followed by twenty asteroids never
+  take the width below 4px, the cursor sits within 2px of the ship's centre at the opening
+  20px and again at 60px after four catches, the ship holds at each edge of the frame with
+  the cursor driven past it, Extreme stays green after both Stop and game over, and the
+  game started after a Stop spawns at Extreme's 300ms rather than Easy's 450ms, measured
+  from a MutationObserver over 2.6s. It passes thirteen of thirteen against these files,
+  three runs running, and two of thirteen against the same files at the previous commit -
+  the two that pass there being the controls that a block is collected during a game and
+  that five asteroids end it. The driver is not committed: whether this project takes a
+  test runner at all is still open under **Game Loop Correctness**.
+
 ## [12.31.2026]
 
 ### Changed

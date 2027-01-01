@@ -185,6 +185,53 @@ for instead.
     when the cursor moves.
   - From: Game Loop Correctness
 
+#### Found Issues
+
+- [ ] The `minBoxWidth` comment credits the floor with three things a 0px ship
+      does not do
+  - **Issue**: `Script/script.js:22-25` says that without the floor the width
+    "goes negative after that, leaving a ship that draws nothing, catches
+    nothing and cannot finish the level". Measured against the pre-fix tree at
+    `ca94e51`, with twelve mushrooms keeping the shields up and twelve
+    asteroids planted on the ship: the width stops at 0 and never goes
+    negative - after seven hits past the fifth, the inline style, the computed
+    style and `$('#box').width()` all still read `0px`, because jQuery applies
+    a relative `-=4px` by computing `0 - 4` and a negative width is rejected.
+    A 0px ship still catches, too: `testCollision` asks for
+    `block.left < ship.left < block.left + block.width`, a window the block's
+    own 20px opens whatever the ship measures, and a space man planted 10px to
+    the left of a 0px ship was collected - Men Left 20 to 19. Nineteen more
+    driven home from 0px reached Level 2, so it finishes the level as well.
+    "draws nothing" is the one clause of the four that holds. The floor itself
+    is not in question: a ship nobody can see is unplayable whatever the
+    collision maths says. What is wrong is the reason the comment gives a
+    later reader for it, which names two consequences the code does not have
+    and one it does.
+  - **Goal**: Rewrite those four comment lines to the reason that holds - a 0px
+    ship is invisible, and its catch window is the falling block's width rather
+    than its own, so the player has nothing to aim with - and drop the "goes
+    negative", "catches nothing" and "cannot finish the level" clauses.
+    `CHANGELOG.md` carries the corrected wording already, written by the
+    01-01-27 code review, so this is the comment catching up with it rather
+    than a second judgement.
+  - From: UI/UX Override - 01-01-27 game loop verification
+- [ ] The hit branch sets the ship's width in an idiom the five sites around it
+      do not use
+  - **Issue**: `Script/script.js:126` writes
+    `box.width(Math.max(minBoxWidth, box.width() - 4))`, while the catch branch
+    three lines above it at `:119` and the four resets at `:148`, `:192`,
+    `:225` and `:332` all write `$('#box').css('width', ...)`. The two forms
+    agree only because `#box` carries no padding or border and `Normalize.css`
+    leaves it `content-box`, which a reader has to establish before trusting
+    that the six sites do the same thing. The same pair of branches also
+    disagrees about the cached selector: `:126` uses `box`, declared at `:90`,
+    and `:119` re-selects `$('#box')`, in adjacent arms of one `if`.
+  - **Goal**: Put the six width sites in one idiom and on the cached `box`,
+    which is what `syncBoxSize()` already reads. Nothing here needs a fresh
+    `$('#box')`. No behaviour changes, so the thirteen checks the run asserted
+    and the twenty-eight of the UI/UX run hold as they stand.
+  - From: UI/UX Override - 01-01-27 game loop verification
+
 ## Page Load and Dependencies
 
 Covers the document head, the scripts the page pulls in, and the metadata a
