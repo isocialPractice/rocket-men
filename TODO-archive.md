@@ -98,3 +98,160 @@ still be found by name.
     that cannot drift again, and it belongs with `Gather the tuning numbers into
     one config object` under **Code Structure and Maintainability**.
   - From: UI/UX Override - 12-25-26 game loop verification
+
+## Archived 01-01-27
+
+- [x] A level-up leaves the Men Left readout reading 0
+  - **Issue**: The level-up branch in `testCollision` in `Script/script.js` puts
+    `boxLeft` back to 20 and then refreshes `#level` and `#lives`, but never
+    `#boxLeft`. From the moment a level is won the panel therefore reads
+    `Men Left 0` while 20 men are in fact required, and stays wrong until the next
+    catch, when it jumps straight to 19 and skips 20 altogether. Seen on all three
+    level-ups driven from the browser on 12-27-26, two on Easy and one on Extreme:
+    at the moment `#level` changed all three read `Level2` and `Men Left0`, with
+    the shields at 6, 6 and 2. The 12-26-26 run recorded the same `men 0` at
+    Level 2 and `men 16` four catches later without reading it as a defect.
+    Pre-existing and untouched by this change, and no queued item covers it -
+    `four-new-levels` under **User Feedback** describes the same branch, but is
+    about what a level should be rather than about what the panel says.
+  - **Goal**: Write the readout in the level-up branch beside the `#level` and
+    `#lives` lines it already writes, the same way the Play handler does, so the
+    panel follows the counter it is drawn from.
+  - From: UI/UX Override - 12-27-26 fresh page defaults verification
+- [x] Settle whether Easy is the difficulty a fresh page should start on
+  - **Issue**: The 12-27-26 change made a fresh page play what its green Easy
+    button has always claimed, and that part is now true. What it did not settle
+    is whether Easy is the difficulty a first-time player should land on, which
+    the override left open and no roadmap section covers. Measured in the browser
+    on 12-27-26: a fresh page spawns a space man every 450ms and an asteroid every
+    500ms and takes 4000ms to drop them, the gentlest of the three settings. An
+    automated catcher took 15.8s and four of five shields to finish level 1 on
+    Easy, against 10.5s and one shield on Extreme, and a Hard run ended in game
+    over at 10.9s, so the default is not trivially survivable. Whether it *feels*
+    too easy is a judgement about pace that no check can make from the DOM, and
+    nobody is watching this run, so it is recorded here rather than asked.
+  - **Also measured**, and bearing on the same question: Hard and Extreme drop
+    asteroids at the identical 350ms and differ only in the good-block rate, 350
+    against 300, and the fall time, 3500 against 3000. So Extreme hands a player
+    more men to catch at the same threat rate than Hard does, which is worth
+    settling alongside what the fresh page starts on.
+  - **Decide first**: Which of three the fresh page takes. Leaving Easy as the
+    default is the smallest change and keeps the green button honest. Highlighting
+    no difficulty until one is clicked makes the first Play a deliberate choice,
+    and needs a rule for what Play does before one is picked. Starting on Hard
+    puts the default in the middle of the range and makes the green button move.
+  - **Goal**: Apply whichever is chosen in `Script/script.js` and, if the
+    highlight moves, in `style/style.css`, keeping `limit`, `limitBad` and
+    `speed` in step with `baseLimit`, `baseLimitBad` and `baseSpeed`, which Play
+    reads.
+  - **Decided 12.28.2026**: Easy stays the difficulty a fresh page starts on, which
+    is the smallest of the three and keeps the green button honest. It is the
+    conventional landing place for a first-time player, and the measurements in this
+    item show it is not trivially survivable: an automated catcher spent four of five
+    shields finishing level 1 on it. So `limit`, `limitBad` and `speed` keep Easy's
+    450, 500 and 4000 and no highlight moves, leaving `Script/script.js` and
+    `style/style.css` as they stand on that half. The second half, measured in the
+    same item, did need a change: Hard and Extreme dropped asteroids at the identical
+    350ms, so Extreme handed a player more men at the same threat rate. Extreme's
+    `limitBad` and `baseLimitBad` are now 300, so the asteroid rate reads 500, 350,
+    300 across the three settings and rises with the one the player picked. Reverse
+    either half by editing the two handlers; nothing else reads these numbers.
+  - From: UI/UX Override - 12-27-26 fresh page defaults verification
+- [x] Four of the five scoreboard readouts start out disagreeing with the
+      variables in force
+  - **Issue**: `index.html` hard-codes the scoreboard's opening values at `:40`
+    and `:44-46` as `Score 0`, `Men Left 0`, `Level 0` and `Shields 0`, while
+    `Script/script.js:14-17` declares `score = 0`, `boxLeft = 20`, `level = 1` and
+    `lives = 5`. Only `Score` agrees. A freshly loaded page therefore reports no
+    men required, no level and no shields, and `Level 0` names a level the game
+    has no code for: the declaration is 1, the Play reset is 1, and nothing ever
+    sets 0. The clock is the one readout the page does write at load - the ready
+    handler fills `#bottom` at `Script/script.js:81` - so the markup is already
+    half-trusted and half-overwritten. Not an error: the Play handler writes all
+    four readouts at `:204-208` before a block can spawn, so no game is ever
+    played from a wrong panel, and the disagreement is confined to the state
+    before the first Play. Pre-existing and untouched by this change. It is the
+    half of "make the state the page loads in one the game actually plays in"
+    that the 12-27-26 change did not reach: the rates a fresh page plays at now
+    match its green Easy button, while the numbers printed beside them still do
+    not match the variables they are drawn from. No queued item covers it - `A
+    level-up leaves the Men Left readout reading 0` above is the same readout on
+    the level-up path, not the markup the page loads with.
+  - **Goal**: Write all five readouts from their variables in the ready handler,
+    beside the `#bottom` line at `Script/script.js:81` that already does it, so
+    the panel is drawn from the declarations rather than restating them. Editing
+    the four numbers in `index.html` to match is the smaller change and leaves
+    the two copies free to drift again.
+  - From: UI/UX Override - 12-27-26 fresh page defaults verification
+- [x] The panel paints the old markup zeros before the ready handler redraws it
+  - **Issue**: `index.html` still carries the scoreboard's opening values as
+    markup - `Score 0` at `:40`, `Men Left 0`, `Level 0` and `Shields 0` at
+    `:44-46`, and the clock's `00` at `:38` - while `Script/script.js:83-89`
+    now draws all five from the variables when the document is ready. The two
+    are a frame apart and the first paint does not always arrive second. In
+    three samples of 12 loads at 1280px from a local server, a
+    `requestAnimationFrame` callback installed before any page script found
+    `Men Left 0 / Level 0 / Shields 0` still standing on 3, then 4, then 2 of
+    the 12 - roughly a quarter of loads - with the first painted frame
+    arriving about 12ms ahead of the handler on those, and the handler winning
+    by about 2.6ms on the rest. Served in eight chunks, which is what a slow
+    connection does to the same document, the zeros held 30 of the 56 painted
+    frames the panel appeared in, about 500ms, and a CDP screencast of that
+    load shows them on screen before the handler replaces them. Slowing the
+    main thread 20x does not reproduce it: the whole parse slows and the
+    handler still lands first, so it is the parser yielding part way through
+    the body that opens the window, not CPU load. The clock readout also
+    halves in height as the handler lands, 55px to 28px, because the markup's
+    `<br>00` is a blank line and then the number while the handler's `0 0` is
+    one line; the other four readouts keep their size and place. Not a
+    regression - before this change the zeros never went away at all, which is
+    the defect that was fixed - but the residue of drawing the panel in the
+    handler while leaving the old numbers in the markup, which is the trade
+    the completed item named and took deliberately.
+  - **Goal**: Put the four numbers in `index.html` in step with the
+    declarations at `Script/script.js:14-17` - `Score 0`, `Men Left 20`,
+    `Level 1`, `Shields 5` - and the clock markup in step with `:83`, so the
+    first paint is already right whichever side of the race wins. The ready
+    handler keeps its writes and stays the one source the panel is drawn from;
+    the markup only has to stop contradicting it before the handler runs.
+  - From: UI/UX Override - 12-28-26 scoreboard readouts verification
+- [x] Nothing floors the per-level decrements, so a long game takes the
+      tuning numbers to zero
+  - **Issue**: The level-up branch takes 100ms off `speed` and 10ms off
+    `limit` and `limitBad` every time 20 men are collected
+    (`Script/script.js:125-127`), and nothing bounds the three below. From
+    Extreme's 3000, 300 and 300 all three reach 0 on the thirtieth level-up,
+    so from level 31 on a block no longer falls: `fallBlock` animates over
+    0ms, and the bundled jQuery 1.11.1 runs every tween at 100% on the first
+    tick (`Script/jquery-latest.js:7297-7300`), so the clone appears at the
+    top of the frame and its complete callback removes it in the same tick.
+    The two spawn timers are restarted in the same branch with an interval of
+    0, which the HTML spec clamps to 4ms once a timer is nested, about 250
+    clones a second each for the 10ms collision loop to walk. Hard reaches the
+    same state at level 36 and Easy at level 41, `speed` first, and the
+    level-up after that takes all three negative. Pre-existing, and this turn
+    did not move the level it bites at: Extreme's `speed` and `limit` already
+    reached 0 on the thirtieth level-up, so bringing its asteroid rate to 300
+    only moved `limitBad` onto the same level-up rather than five later.
+    Noticed while reviewing that change. No queued item covers it - `Gather
+    the tuning numbers into one config object` under **Code Structure and
+    Maintainability** is about where these numbers live, not about bounding
+    them.
+  - **Goal**: Floor the three decrements in the level-up branch that applies
+    them, at values the game still plays at, so a long game keeps falling
+    blocks rather than flattening into instant ones, and settle what a level
+    past the floor raises instead. The floors belong with `Gather the tuning
+    numbers into one config object`, which already makes the case for one
+    place to read these numbers from.
+  - From: UI/UX Override - 12-28-26 scoreboard readouts verification
+- [x] Stop calling `checkPNG()` once per spawned block
+  - Each of the four spawn timers in the Play handler called it on every tick,
+    and the two the level-up branch recreates never did, so the six spawn setups
+    did not agree. With `usePNG` at 0 it returned on its first comparison, so
+    what it cost was the call itself; with `usePNG` on, every tick re-set five
+    background images across every matching element, from the `../Image/` paths
+    the 12-29-26 finding showed resolve one level above the page.
+  - Settled on 12-30-26 by removing `checkPNG()`, the `usePNG` flag and the
+    level-up branch's own `logo.png` line, so nothing in `Script/script.js`
+    sets artwork and there is no per-spawn call left to make.
+  - From: Asset Weight and Performance

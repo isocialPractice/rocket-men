@@ -16,10 +16,14 @@ $(document).ready(function () {
  var boxLeft = 20;
  var level = 1;
  var lives = 5;
- var mouseoff = 13;
  //the width a new game's ship starts at, read by all four resets below;
  //style/style.css draws #box at the same width
  var boxWidth = '20px';
+ //the narrowest an asteroid hit may leave the ship. Each hit takes 4px off, so
+ //without a floor the opening 20px reaches 0 on the fifth hit and goes negative
+ //after that, leaving a ship that draws nothing, catches nothing and cannot
+ //finish the level.
+ var minBoxWidth = 4;
  //the tuning numbers a new game starts from, rewritten whenever a difficulty is chosen
  var baseSpeed = speed;
  var baseLimit = limit;
@@ -41,6 +45,7 @@ $(document).ready(function () {
  var baddropBox;
  var lifedropBox;
  var nolifedropBox;
+ var collisionBox;
 
 
  //sets the dificulty by changing the variables
@@ -113,16 +118,14 @@ $(document).ready(function () {
     el.remove();
     $('#box').css("width", "+=10px");
     syncBoxSize();
-    mouseoff += 1;
    } else if (el.hasClass('badBlock')) {
     score--;
     lives--;
     $('#score').html('Score<br/>' + score);
     el.remove();
-    $('#box').css("width", "-=4px");
+    box.width(Math.max(minBoxWidth, box.width() - 4));
     syncBoxSize();
     $('#lives').html('Shields<br/>' + lives);
-    mouseoff -= 1;
    } else if (el.hasClass('lifeBlock')) {
     lives += 2;
     el.remove();
@@ -149,7 +152,6 @@ $(document).ready(function () {
     $('#boxLeft').html('Men Left<br/>' + boxLeft);
     clearInterval(dropBox);
     clearInterval(baddropBox);
-    mouseoff = 13;
     $('#other').css('width', '100%');
     //calls function again
     function fallBlock(el) {
@@ -185,15 +187,17 @@ $(document).ready(function () {
     clearInterval(baddropBox);
     clearInterval(lifedropBox);
     clearInterval(nolifedropBox);
+    clearInterval(collisionBox);
     $('#bottom').html(min + "          " + sec);
     $('#box').css('width', boxWidth);
     $('#score').html('Score<br/>' + score + '<br/>GAME OVER');
     $('.col').remove();
     syncBoxSize();
-    $('#easy').click();
+    //the difficulty the player chose stays chosen: only the three handlers paint
+    //those buttons, and Play restores the tuning numbers from baseSpeed, baseLimit
+    //and baseLimitBad, which no level-up touches
     min = 0;
     sec = 0;
-    mouseoff = 13;
     $('#other').css('width', '100%');
    }
   }
@@ -206,6 +210,7 @@ $(document).ready(function () {
   clearInterval(baddropBox);
   clearInterval(lifedropBox);
   clearInterval(nolifedropBox);
+  clearInterval(collisionBox);
   $('.col').remove();
   //resets variables
   score = 0;
@@ -219,7 +224,6 @@ $(document).ready(function () {
   //the ship kept the width the last game left it, which Stop and game over already put back
   $('#box').css('width', boxWidth);
   syncBoxSize();
-  mouseoff = 13;
   //Stop and game over both zero the clock, so a new game started with Play does too
   min = 0;
   sec = 0;
@@ -229,10 +233,16 @@ $(document).ready(function () {
   //detects collision
   $('#level').html('Level<br/>' + level);
   $('#boxLeft').html('Men Left<br/>' + boxLeft);
-  //sets the box catcher movement - unbound first, or every Play would add another copy
+  //sets the box catcher movement - unbound first, or every Play would add another copy.
+  //Half the collision rectangle's own width centres the ship on the cursor at whatever
+  //width the catches and hits have left it, so nothing has to be held in step by hand;
+  //the two edges keep it inside the play area, which a raw pageX carries it out of.
   $('#other').off('mousemove').mousemove(function (event) {
+   var area = $('#other');
+   var leftEdge = area.offset().left;
+   var rightEdge = leftEdge + area.width() - boxSize.width;
    $('#box').offset({
-    left: (event.pageX - mouseoff)
+    left: Math.max(leftEdge, Math.min(rightEdge, event.pageX - (boxSize.width / 2)))
    });
   });
   // clock timer
@@ -291,9 +301,13 @@ $(document).ready(function () {
    }).insertAfter($('.ugliest'));
    fallBlock(noLifeBlock);
   }, limitUgliest);
+  //compares the ship against every falling block. Started here and cleared by Stop
+  //and by game over, so it no longer runs for the life of the tab over a frame with
+  //nothing in it
+  collisionBox = setInterval(checkCollisions, 10);
  });
 
- collisionBox = setInterval(function () {
+ function checkCollisions() {
   $('.col').each(function () {
    var new_blockSize = {
     height: $(this).height(),
@@ -303,7 +317,7 @@ $(document).ready(function () {
    // calls the function
    testCollision(box.position(), boxSize, $(this).position(), new_blockSize, $(this));
   });
- }, 10);
+ }
  //stops the game
  $('#stop').click(function () {
   min = 0;
@@ -313,12 +327,12 @@ $(document).ready(function () {
   clearInterval(baddropBox);
   clearInterval(lifedropBox);
   clearInterval(nolifedropBox);
+  clearInterval(collisionBox);
   $('#bottom').html(min + "          " + sec);
   $('#box').css('width', boxWidth);
-  $('#easy').click();
+  //Stop leaves the chosen difficulty chosen, green and in force for the next Play
   syncBoxSize();
   $('.col').remove();
-  mouseoff = 13;
   $('#other').css('width', '100%');
  });
 });
